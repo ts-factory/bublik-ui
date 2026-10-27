@@ -13,6 +13,10 @@ import {
 
 import { useImportLog } from '../import-events-table';
 import { StatusBadge } from '../import-events-table/import-event-table.component';
+import {
+	getSourceBrowserUrl,
+	getSourceWithoutQuery
+} from '../import-events-table/import-event-table-utils';
 
 interface RunImportResultProps {
 	results: ImportRunsJobResponse[];
@@ -47,8 +51,9 @@ function RunImportResult({
 			<h3 className="text-sm font-medium text-text-primary mb-2">Imports</h3>
 			<ul className="border rounded-md [&>*:not(:last-child)]:border-b [&>*]:border-border-primary">
 				{allTasks.map((task, i) => {
-					const url = task.run_source_url ? new URL(task.run_source_url) : null;
-					const cleanUrl = url ? url.origin + url.pathname : '';
+					const cleanUrl = task.run_source_url
+						? getSourceWithoutQuery(task.run_source_url)
+						: '';
 					const hasTask = Boolean(task.celery_task_id);
 
 					return (
@@ -78,7 +83,7 @@ function RunImportResult({
 							</div>
 							{cleanUrl ? (
 								<a
-									href={cleanUrl}
+									href={getSourceBrowserUrl(cleanUrl)}
 									target="_blank"
 									className="rounded-md bg-primary-wash p-2 text-sm font-mono block hover:underline"
 									rel="noreferrer"
