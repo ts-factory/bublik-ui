@@ -10,7 +10,9 @@ import {
 	CellLink,
 	RunIcon,
 	CellProgress,
-	CellText
+	CellText,
+	CellNoteButton,
+	isNotesColumn
 } from '../components';
 import {
 	createColorMap,
@@ -29,15 +31,19 @@ export const createLegacyColumns = (
 	headers: DashboardAPIResponse['header'],
 	rows: DashboardAPIResponse['rows'],
 	date: Date,
-	payload: DashboardAPIResponse['payload']
+	payload: DashboardAPIResponse['payload'],
+	{ notesAsButton = false }: { notesAsButton?: boolean } = {}
 ): ColumnDef<DashboardData>[] => {
 	const map = createColorMap(rows, headers, payload);
 
 	const mainColumns = headers.map(({ name, key }, idx) => {
+		const isNoteButton = notesAsButton && isNotesColumn(key, name);
+		// A column of buttons keeps the width of its header, in rem so the
+		// header and the body cells, set in different sizes, line up.
 		const style = {
-			flexGrow: getColumnWidth(rows, key, name),
-			flexShrink: 1,
-			flexBasis: '0%',
+			flexGrow: isNoteButton ? 0 : getColumnWidth(rows, key, name),
+			flexShrink: isNoteButton ? 0 : 1,
+			flexBasis: isNoteButton ? `max(2.5rem, ${name.length * 0.5}rem)` : '0%',
 			minWidth: 0,
 			paddingLeft: idx === 0 ? 4 : 1,
 			paddingRight: idx === 0 ? 4 : 1
@@ -87,6 +93,16 @@ export const createLegacyColumns = (
 				}
 
 				if (!value) return null;
+
+				if (isNoteButton) {
+					return (
+						<CellNoteButton
+							value={value}
+							heading={name}
+							runId={rowContext.run_id}
+						/>
+					);
+				}
 
 				return (
 					<CellText value={value} heading={name} runId={rowContext.run_id} />

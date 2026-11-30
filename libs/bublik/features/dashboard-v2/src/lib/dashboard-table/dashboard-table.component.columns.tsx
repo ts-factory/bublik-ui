@@ -11,7 +11,9 @@ import {
 	CellLink,
 	RunIcon,
 	CellProgress,
-	CellText
+	CellText,
+	CellNoteButton,
+	isNotesColumn
 } from './components';
 import {
 	columnHasBadges,
@@ -60,6 +62,8 @@ declare module '@tanstack/react-table' {
 export interface CreateColumnsOptions {
 	/** Render the trailing expand column. Off in TV mode, where nothing is clickable. */
 	showExpand?: boolean;
+	/** Show the Notes column as buttons (the `dashboard-notes-button` flag). */
+	notesAsButton?: boolean;
 }
 
 export const createColumns = (
@@ -67,20 +71,24 @@ export const createColumns = (
 	rows: DashboardAPIResponse['rows'],
 	date: Date,
 	payload: DashboardAPIResponse['payload'],
-	{ showExpand = true }: CreateColumnsOptions = {}
+	{ showExpand = true, notesAsButton = false }: CreateColumnsOptions = {}
 ): ColumnDef<DashboardData>[] => {
 	const map = createColorMap(rows, headers, payload);
 	const tracks = getColumnTracks(rows, headers);
 
+	// Numbers sit on the right, and so does a column of note buttons.
 	const aligns = headers.map(
-		({ key }): DashboardColumnAlign =>
-			isNumericColumn(rows, key) ? 'right' : 'left'
+		({ key, name }): DashboardColumnAlign =>
+			isNumericColumn(rows, key) || (notesAsButton && isNotesColumn(key, name))
+				? 'right'
+				: 'left'
 	);
 
 	const mainColumns = headers.map(({ name, key }, idx) => {
 		const align = aligns[idx];
 		const hasBadges = columnHasBadges(rows, key);
 		const gapBefore = align === 'left' && aligns[idx - 1] === 'right';
+		const isNoteButton = notesAsButton && isNotesColumn(key, name);
 
 		const column: ColumnDef<DashboardData> = {
 			id: key,
@@ -132,6 +140,16 @@ export const createColumns = (
 
 				if (!value) return null;
 
+				if (isNoteButton) {
+					return (
+						<CellNoteButton
+							value={value}
+							heading={name}
+							runId={rowContext.run_id}
+						/>
+					);
+				}
+
 				return (
 					<CellText
 						value={value}
@@ -142,8 +160,9 @@ export const createColumns = (
 				);
 			},
 			meta: {
-				width: tracks.get(key)?.track,
-				shrinks: tracks.get(key)?.shrinks,
+				// A column of buttons takes the width of its header or a button.
+				width: isNoteButton ? 'max-content' : tracks.get(key)?.track,
+				shrinks: isNoteButton ? false : tracks.get(key)?.shrinks,
 				align,
 				hasBadges,
 				gapBefore

@@ -90,6 +90,7 @@ export const DashboardTableContainer = ({
 	const { term } = useDashboardSearchTerm();
 	const { isTvModeEnabled } = useDashboardTvMode();
 	const [isGridEnabled] = useFeatureFlag('dashboard-grid');
+	const [notesAsButton] = useFeatureFlag('dashboard-notes-button');
 	const requestedDate = date || initialDate;
 	const currentQueryKey = getDashboardQueryKey({ requestedDate, projectIds });
 	const query = useGetDashboardByDateQuery(
@@ -158,7 +159,8 @@ export const DashboardTableContainer = ({
 		isLoading: !tableError && query.isLoading && !displayData,
 		globalFilter: term || undefined,
 		context: displayData?.payload || {},
-		error: tableError
+		error: tableError,
+		notesAsButton
 	};
 
 	// The grid table is behind the `dashboard-grid` flag (Settings → Beta)

@@ -17,7 +17,10 @@ describe('useFeatureFlags', () => {
 	it('has every flag off until the user turns it on', () => {
 		const { result } = renderHook(() => useFeatureFlags());
 
-		expect(result.current.flags).toEqual({ 'dashboard-grid': false });
+		expect(result.current.flags).toEqual({
+			'dashboard-grid': false,
+			'dashboard-notes-button': false
+		});
 		expect(result.current.isEnabled('dashboard-grid')).toBe(false);
 	});
 
@@ -43,7 +46,10 @@ describe('useFeatureFlags', () => {
 		);
 		const { result } = renderHook(() => useFeatureFlags());
 
-		expect(result.current.flags).toEqual({ 'dashboard-grid': false });
+		expect(result.current.flags).toEqual({
+			'dashboard-grid': false,
+			'dashboard-notes-button': false
+		});
 
 		act(() => result.current.setFlag('dashboard-grid', true));
 

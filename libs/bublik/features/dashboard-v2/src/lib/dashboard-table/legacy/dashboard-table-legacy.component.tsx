@@ -57,7 +57,8 @@ export const DashboardTableLegacy = (props: DashboardTableLegacyProps) => {
 		globalFilter,
 		renderSubrow,
 		context,
-		error
+		error,
+		notesAsButton = false
 	} = props;
 	const [expanded, setExpanded] = useState<ExpandedState>({});
 
@@ -65,8 +66,9 @@ export const DashboardTableLegacy = (props: DashboardTableLegacyProps) => {
 		state: { globalFilter, expanded },
 		data: useMemo(() => rows, [rows]),
 		columns: useMemo(
-			() => createLegacyColumns(headers, rows, date, context),
-			[context, date, headers, rows]
+			() =>
+				createLegacyColumns(headers, rows, date, context, { notesAsButton }),
+			[context, date, headers, rows, notesAsButton]
 		),
 		getCoreRowModel: getCoreRowModel(),
 		getFilteredRowModel: getFilteredRowModel(),

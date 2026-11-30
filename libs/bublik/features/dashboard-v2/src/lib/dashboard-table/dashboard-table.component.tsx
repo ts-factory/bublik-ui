@@ -88,6 +88,8 @@ export interface DashboardTableProps {
 	error?: unknown;
 	/** Hide the expand column, e.g. in TV mode. */
 	showExpand?: boolean;
+	/** Show the Notes column as buttons (the `dashboard-notes-button` flag). */
+	notesAsButton?: boolean;
 }
 
 export const DashboardTable = (props: DashboardTableProps) => {
@@ -103,13 +105,18 @@ export const DashboardTable = (props: DashboardTableProps) => {
 		renderSubrow,
 		context,
 		error,
-		showExpand = true
+		showExpand = true,
+		notesAsButton = false
 	} = props;
 	const [expanded, setExpanded] = useState<ExpandedState>({});
 
 	const columns = useMemo(
-		() => createColumns(headers, rows, date, context, { showExpand }),
-		[context, date, headers, rows, showExpand]
+		() =>
+			createColumns(headers, rows, date, context, {
+				showExpand,
+				notesAsButton
+			}),
+		[context, date, headers, rows, showExpand, notesAsButton]
 	);
 	const gridTemplateColumns = useMemo(
 		() => getGridTemplateColumns(columns),
