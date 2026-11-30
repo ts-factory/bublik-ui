@@ -1,7 +1,7 @@
 {
-	"date": "2026.11.19",
-	"summary": "fix(history): keep the result card's width and height steady",
-	"revision": "626596cc1",
-	"branch": "release-2.20.0",
-	"latestTag": "v2.20.0"
+	"date": "2026.11.30",
+	"summary": "feat(dashboard): open run comments from a button in the Notes column",
+	"revision": "04a063549",
+	"branch": "release-2.20.1",
+	"latestTag": "v2.20.1"
 }
