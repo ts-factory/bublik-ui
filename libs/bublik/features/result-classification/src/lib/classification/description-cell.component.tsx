@@ -378,7 +378,7 @@ function DescriptionCell({
 				<button
 					type="button"
 					aria-label={expandLabel}
-					className="relative flex items-center w-full min-w-0 px-1.5 py-1 text-left group hover:bg-primary-wash"
+					className="relative flex items-center w-full min-w-0 px-1.5 py-1 text-left group/expand hover:bg-primary-wash"
 					data-testid="description-cell"
 				>
 					<DescriptionTextAnchor
@@ -399,7 +399,7 @@ function DescriptionCell({
 							{firstLine(text)}
 						</Markdown>
 					</DescriptionTextAnchor>
-					<span className="absolute top-0 right-0 flex items-center h-full transition-opacity opacity-0 group-hover:opacity-100">
+					<span className="absolute top-0 right-0 flex items-center h-full transition-opacity opacity-0 group-hover/expand:opacity-100">
 						<span className="w-6 h-full bg-gradient-to-r from-transparent to-primary-wash" />
 						<span className="grid h-full pr-1.5 place-items-center bg-primary-wash">
 							<ExpandArrow />
@@ -475,7 +475,7 @@ function DescriptionBlock({
 			</Markdown>
 			{clipped ? (
 				// Fades the cut-off line out, into the hover wash when hovered.
-				<span className="absolute inset-x-0 bottom-0 h-6 bg-gradient-to-b from-transparent to-bg-primary group-hover:to-primary-wash" />
+				<span className="absolute inset-x-0 bottom-0 h-6 bg-gradient-to-b from-transparent to-bg-primary group-hover/expand:to-primary-wash" />
 			) : null}
 		</DescriptionTextAnchor>
 	);
@@ -496,11 +496,11 @@ function DescriptionBlock({
 				<button
 					type="button"
 					aria-label={expandLabel}
-					className="relative block w-full h-[calc(100%+0.5rem)] px-1.5 py-1 -mx-1.5 -my-1 text-left rounded group hover:bg-primary-wash"
+					className="relative block w-full h-[calc(100%+0.5rem)] px-1.5 py-1 -mx-1.5 -my-1 text-left rounded group/expand hover:bg-primary-wash"
 					data-testid={testId}
 				>
 					{content}
-					<span className="absolute grid transition-opacity rounded opacity-0 bottom-1 right-1.5 place-items-center bg-primary-wash group-hover:opacity-100">
+					<span className="absolute grid transition-opacity rounded opacity-0 bottom-1 right-1.5 place-items-center bg-primary-wash group-hover/expand:opacity-100">
 						<ExpandArrow />
 					</span>
 				</button>
