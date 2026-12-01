@@ -10,6 +10,7 @@ import {
 } from '@/services/bublik-api';
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
 import { useFeatureFlag } from '@/bublik/features/feature-flags';
+import { useUserPreferences } from '@/bublik/features/user-preferences';
 
 import { DashboardTable } from './dashboard-table.component';
 import { DashboardTableLegacy } from './legacy';
@@ -91,6 +92,7 @@ export const DashboardTableContainer = ({
 	const { isTvModeEnabled } = useDashboardTvMode();
 	const [isGridEnabled] = useFeatureFlag('dashboard-grid');
 	const [notesAsButton] = useFeatureFlag('dashboard-notes-button');
+	const { userPreferences } = useUserPreferences();
 	const requestedDate = date || initialDate;
 	const currentQueryKey = getDashboardQueryKey({ requestedDate, projectIds });
 	const query = useGetDashboardByDateQuery(
@@ -160,7 +162,8 @@ export const DashboardTableContainer = ({
 		globalFilter: term || undefined,
 		context: displayData?.payload || {},
 		error: tableError,
-		notesAsButton
+		notesAsButton,
+		redNok: userPreferences.dashboard.redNok
 	};
 
 	// The grid table is behind the `dashboard-grid` flag (Settings → Beta)

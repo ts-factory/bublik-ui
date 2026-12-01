@@ -64,6 +64,8 @@ export interface CreateColumnsOptions {
 	showExpand?: boolean;
 	/** Show the Notes column as buttons (the `dashboard-notes-button` flag). */
 	notesAsButton?: boolean;
+	/** Colour NOK counts red (Settings → Preferences → Dashboard). */
+	redNok?: boolean;
 }
 
 export const createColumns = (
@@ -71,9 +73,13 @@ export const createColumns = (
 	rows: DashboardAPIResponse['rows'],
 	date: Date,
 	payload: DashboardAPIResponse['payload'],
-	{ showExpand = true, notesAsButton = false }: CreateColumnsOptions = {}
+	{
+		showExpand = true,
+		notesAsButton = false,
+		redNok = false
+	}: CreateColumnsOptions = {}
 ): ColumnDef<DashboardData>[] => {
-	const map = createColorMap(rows, headers, payload);
+	const map = createColorMap(rows, headers, payload, { redNok });
 	const tracks = getColumnTracks(rows, headers);
 
 	// Numbers sit on the right, and so does a column of note buttons.

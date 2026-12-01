@@ -160,15 +160,20 @@ export const getCellStrFromArray = (arr: DashboardCellArray[]) => {
 const GO_RUN_FAILED_DESCRIPTION = 'Go to Run (Preview NOK)';
 
 /**
- * NOK badges take the fill of the run page's unexpected columns. A run with
- * no unexpected results has nothing to flag, so its 0 has no fill and no
- * outline: plain text, set where a badge's text would be.
+ * NOK badges are amber by default, the colour of the stripe a DONE row with
+ * NOKs has: a count to look at, not an error. With the red NOK preference
+ * (Settings → Preferences → Dashboard) they take the fill of the run page's
+ * unexpected columns instead. A run with no unexpected results has nothing to
+ * flag, so its 0 has no fill and no outline: plain text, set where a badge's
+ * text would be.
  *
- * An error row has the same fill as the badge, so there the badge is solid
- * red under white ink, as the run page's unexpected badges are when selected.
+ * An error row has the same fill as the red badge, so there the red badge is
+ * solid red under white ink, as the run page's unexpected badges are when
+ * selected. The amber badge stays amber on every row.
  */
 const NOK_BADGE_CLASS = {
 	ok: 'bg-transparent',
+	amber: 'bg-badge-4',
 	nok: badgeVariantStyles({ variant: BadgeVariants.UnexpectedActive }),
 	nokOnErrorRow: badgeSelectedStyles({
 		variant: BadgeVariants.UnexpectedActive
@@ -178,12 +183,28 @@ const NOK_BADGE_CLASS = {
 /** The washes of the automatic palette: `bg-badge-0` to `bg-badge-18`. */
 const BADGE_WASHES = Array.from({ length: 19 }, (_, index) => index);
 
-/** The red ones among them; 12 and 13 are the very fills of a NOK badge. */
-const RED_BADGE_WASHES = new Set([5, 12, 13, 15]);
+/** The red ones among them; 12 and 13 are the very fills of a red NOK badge. */
+const RED_BADGE_WASHES = [5, 12, 13, 15];
 
-const NOT_RED_BADGE_WASHES = BADGE_WASHES.filter(
-	(wash) => !RED_BADGE_WASHES.has(wash)
-);
+/** The amber NOK badge's wash, and 14, the same hue deeper. */
+const AMBER_BADGE_WASHES = [4, 14];
+
+/**
+ * The washes left for the other columns of a table with a NOK column: no
+ * column shares the NOK column's colour. Red stays out either way.
+ */
+const getWashesBesideNok = (redNok: boolean) => {
+	const taken = new Set(
+		redNok ? RED_BADGE_WASHES : [...RED_BADGE_WASHES, ...AMBER_BADGE_WASHES]
+	);
+
+	return BADGE_WASHES.filter((wash) => !taken.has(wash));
+};
+
+export interface ColorMapOptions {
+	/** Colour NOK counts red, as the run page does (a user preference). */
+	redNok?: boolean;
+}
 
 /**
  * Badge colour per column, keyed by column key.
@@ -194,16 +215,18 @@ const NOT_RED_BADGE_WASHES = BADGE_WASHES.filter(
  * when a column, like Test Suite, has a badge only in some rows: the other
  * columns' indices shifted by one depending on the row. A column whose
  * cells carry a context takes the context colour instead, and the
- * `go_run_failed` (NOK) column is red, but plain where its count is 0. Both
- * still take their index, so the columns after them keep their colours.
+ * `go_run_failed` (NOK) column is amber (or red), but plain where its count
+ * is 0. Both still take their index, so the columns after them keep their
+ * colours.
  *
- * Red is what the NOK column says, so a table with that column leaves the
- * red washes out for its other columns.
+ * The NOK column's colour is what it says, so a table with that column
+ * leaves it, its look-alike and the red washes out for its other columns.
  */
 export const createColorMap = (
 	rows: DashboardAPIResponse['rows'],
 	headers: DashboardAPIResponse['header'],
-	payload: DashboardAPIResponse['payload'] = {}
+	payload: DashboardAPIResponse['payload'] = {},
+	{ redNok = false }: ColorMapOptions = {}
 ) => {
 	const colorMap = new Map<string, string>();
 	const nokKeys = new Set<string>();
@@ -221,6 +244,7 @@ export const createColorMap = (
 	const getCellColor = (key: string, value: unknown, onErrorRow = false) => {
 		if (!nokKeys.has(key)) return getColorByKey(key);
 		if (isNokZero(key, value)) return NOK_BADGE_CLASS.ok;
+		if (!redNok) return NOK_BADGE_CLASS.amber;
 
 		return onErrorRow ? NOK_BADGE_CLASS.nokOnErrorRow : NOK_BADGE_CLASS.nok;
 	};
@@ -243,7 +267,7 @@ export const createColorMap = (
 	});
 
 	const washes = badgeColumns.some((column) => column.isNokColumn)
-		? NOT_RED_BADGE_WASHES
+		? getWashesBesideNok(redNok)
 		: BADGE_WASHES;
 
 	badgeColumns.forEach(({ key, context, isNokColumn }, badgeIndex) => {
@@ -254,7 +278,9 @@ export const createColorMap = (
 			context
 				? getColorFromContext(context)
 				: isNokColumn
-				? NOK_BADGE_CLASS.nok
+				? redNok
+					? NOK_BADGE_CLASS.nok
+					: NOK_BADGE_CLASS.amber
 				: `bg-badge-${washes[badgeIndex % washes.length]}`
 		);
 	});

@@ -32,9 +32,12 @@ export const createLegacyColumns = (
 	rows: DashboardAPIResponse['rows'],
 	date: Date,
 	payload: DashboardAPIResponse['payload'],
-	{ notesAsButton = false }: { notesAsButton?: boolean } = {}
+	{
+		notesAsButton = false,
+		redNok = false
+	}: { notesAsButton?: boolean; redNok?: boolean } = {}
 ): ColumnDef<DashboardData>[] => {
-	const map = createColorMap(rows, headers, payload);
+	const map = createColorMap(rows, headers, payload, { redNok });
 
 	const mainColumns = headers.map(({ name, key }, idx) => {
 		const isNoteButton = notesAsButton && isNotesColumn(key, name);

@@ -50,8 +50,27 @@ describe('createColorMap', () => {
 	};
 	const plain = 'bg-transparent';
 
-	it('paints the go_run_failed column red and keeps the others in place', () => {
+	it('paints the go_run_failed column amber by default and keeps the others in place', () => {
 		const map = createColorMap(rows, headers, payload);
+
+		expect(headers.map(({ key }) => map.getColorByKey(key))).toEqual([
+			'bg-badge-0',
+			'bg-badge-1',
+			'bg-badge-4',
+			'bg-badge-3'
+		]);
+	});
+
+	it('paints the go_run_failed column amber on every row by default', () => {
+		const map = createColorMap(rows, headers, payload);
+
+		expect(map.getCellColor('unexpected', 0)).toBe('bg-transparent');
+		expect(map.getCellColor('unexpected', 3)).toBe('bg-badge-4');
+		expect(map.getCellColor('unexpected', 3, true)).toBe('bg-badge-4');
+	});
+
+	it('paints the go_run_failed column red with the red NOK preference', () => {
+		const map = createColorMap(rows, headers, payload, { redNok: true });
 
 		expect(headers.map(({ key }) => map.getColorByKey(key))).toEqual([
 			'bg-badge-0',
@@ -62,7 +81,7 @@ describe('createColorMap', () => {
 	});
 
 	it('leaves a NOK of 0 plain and fills other counts like unexpected run columns', () => {
-		const map = createColorMap(rows, headers, payload);
+		const map = createColorMap(rows, headers, payload, { redNok: true });
 
 		expect(map.getCellColor('unexpected', 0)).toBe(plain);
 		expect(map.getCellColor('unexpected', '0')).toBe(plain);
@@ -96,10 +115,39 @@ describe('createColorMap', () => {
 	] as unknown as DashboardAPIResponse['rows'];
 	const red = ['bg-badge-5', 'bg-badge-12', 'bg-badge-13', 'bg-badge-15'];
 
-	it('leaves the red washes out for the other columns of a table with a NOK column', () => {
+	const amber = ['bg-badge-4', 'bg-badge-14'];
+
+	it('leaves amber and red out for the other columns of a table with a NOK column', () => {
 		const map = createColorMap(wideRows, wideHeaders, {
 			column2: 'Go to Run (Preview NOK)'
 		});
+		const colours = wide.map((key) => map.getColorByKey(key));
+		const others = colours.filter((_, index) => index !== 2);
+
+		expect(colours[2]).toBe('bg-badge-4');
+		expect(
+			others.filter((colour) => [...red, ...amber].includes(colour ?? ''))
+		).toEqual([]);
+		expect(colours.slice(0, 7)).toEqual([
+			'bg-badge-0',
+			'bg-badge-1',
+			'bg-badge-4',
+			'bg-badge-3',
+			'bg-badge-6',
+			'bg-badge-7',
+			'bg-badge-8'
+		]);
+		// Thirteen washes are left, so the fourteenth column starts over.
+		expect(colours[13]).toBe('bg-badge-0');
+	});
+
+	it('leaves the red washes out for the other columns with the red NOK preference', () => {
+		const map = createColorMap(
+			wideRows,
+			wideHeaders,
+			{ column2: 'Go to Run (Preview NOK)' },
+			{ redNok: true }
+		);
 		const colours = wide.map((key) => map.getColorByKey(key));
 
 		expect(colours.filter((colour) => red.includes(colour ?? ''))).toEqual([]);

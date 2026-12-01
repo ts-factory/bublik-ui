@@ -12,6 +12,8 @@ const LOG_DEFAULTS = {
 	historyMode: LogPageMode.InfoAndLog
 };
 
+const DASHBOARD_DEFAULTS = { redNok: false };
+
 export const UserPreferencesSchema = z
 	.object({
 		history: z
@@ -53,17 +55,28 @@ export const UserPreferencesSchema = z
 			.default(LOG_DEFAULTS),
 		runs: z
 			.object({ autoApplyBadgeFilters: z.boolean().default(true) })
-			.default({ autoApplyBadgeFilters: true })
+			.default({ autoApplyBadgeFilters: true }),
+		dashboard: z
+			.object({
+				/**
+				 * Colour the dashboard's NOK counts red, as the run page colours
+				 * unexpected results. Off, they are amber.
+				 */
+				redNok: z.boolean().default(false).catch(false)
+			})
+			.default(DASHBOARD_DEFAULTS)
 	})
 	.default({
 		history: { defaultMode: 'linear' },
 		log: LOG_DEFAULTS,
-		runs: { autoApplyBadgeFilters: true }
+		runs: { autoApplyBadgeFilters: true },
+		dashboard: DASHBOARD_DEFAULTS
 	})
 	.catch({
 		history: { defaultMode: 'linear' },
 		log: LOG_DEFAULTS,
-		runs: { autoApplyBadgeFilters: true }
+		runs: { autoApplyBadgeFilters: true },
+		dashboard: DASHBOARD_DEFAULTS
 	});
 
 export const USER_PREFERENCES_DEFAULTS = UserPreferencesSchema.parse({});

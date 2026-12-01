@@ -90,6 +90,8 @@ export interface DashboardTableProps {
 	showExpand?: boolean;
 	/** Show the Notes column as buttons (the `dashboard-notes-button` flag). */
 	notesAsButton?: boolean;
+	/** Colour NOK counts red (Settings → Preferences → Dashboard). */
+	redNok?: boolean;
 }
 
 export const DashboardTable = (props: DashboardTableProps) => {
@@ -106,7 +108,8 @@ export const DashboardTable = (props: DashboardTableProps) => {
 		context,
 		error,
 		showExpand = true,
-		notesAsButton = false
+		notesAsButton = false,
+		redNok = false
 	} = props;
 	const [expanded, setExpanded] = useState<ExpandedState>({});
 
@@ -114,9 +117,10 @@ export const DashboardTable = (props: DashboardTableProps) => {
 		() =>
 			createColumns(headers, rows, date, context, {
 				showExpand,
-				notesAsButton
+				notesAsButton,
+				redNok
 			}),
-		[context, date, headers, rows, showExpand, notesAsButton]
+		[context, date, headers, rows, showExpand, notesAsButton, redNok]
 	);
 	const gridTemplateColumns = useMemo(
 		() => getGridTemplateColumns(columns),

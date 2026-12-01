@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* SPDX-FileCopyrightText: 2024-2026 OKTET LTD */
 import {
+	DashboardPreferencesForm,
 	HistoryPreferencesForm,
 	LogPreferencesForm,
 	RunsPreferencesForm
@@ -31,6 +32,12 @@ export function PreferencesSettingsContent() {
 				description="Configure runs page filtering behavior"
 			>
 				<RunsPreferencesForm />
+			</SettingsSection>
+			<SettingsSection
+				title="Dashboard"
+				description="Configure how the dashboard colours its counts"
+			>
+				<DashboardPreferencesForm />
 			</SettingsSection>
 		</SettingsPane>
 	);

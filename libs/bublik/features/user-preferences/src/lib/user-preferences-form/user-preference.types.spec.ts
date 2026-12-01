@@ -8,6 +8,19 @@ import {
 } from './user-preference.types';
 
 describe('UserPreferencesSchema', () => {
+	it('keeps dashboard NOK counts amber by default', () => {
+		expect(USER_PREFERENCES_DEFAULTS.dashboard.redNok).toBe(false);
+	});
+
+	it('adds the dashboard default to preferences stored before it', () => {
+		const preferences = UserPreferencesSchema.parse({
+			runs: { autoApplyBadgeFilters: false }
+		});
+
+		expect(preferences.dashboard).toEqual({ redNok: false });
+		expect(preferences.runs.autoApplyBadgeFilters).toBe(false);
+	});
+
 	it('remembers all log pages by default', () => {
 		expect(USER_PREFERENCES_DEFAULTS.log.rememberAllPages).toBe(true);
 	});
