@@ -48,7 +48,7 @@ describe('createColorMap', () => {
 		unexpected: 'Go to Run (Preview NOK)',
 		log: 'Go to Log'
 	};
-	const outlined = 'bg-transparent ring-1 ring-inset ring-border-input';
+	const plain = 'bg-transparent';
 
 	it('paints the go_run_failed column red and keeps the others in place', () => {
 		const map = createColorMap(rows, headers, payload);
@@ -61,11 +61,11 @@ describe('createColorMap', () => {
 		]);
 	});
 
-	it('outlines a NOK of 0 and fills other counts like unexpected run columns', () => {
+	it('leaves a NOK of 0 plain and fills other counts like unexpected run columns', () => {
 		const map = createColorMap(rows, headers, payload);
 
-		expect(map.getCellColor('unexpected', 0)).toBe(outlined);
-		expect(map.getCellColor('unexpected', '0')).toBe(outlined);
+		expect(map.getCellColor('unexpected', 0)).toBe(plain);
+		expect(map.getCellColor('unexpected', '0')).toBe(plain);
 		expect(map.getCellColor('unexpected', 3)).toBe('bg-bg-fillError');
 		expect(map.getCellColor('unexpected', 3, true)).toBe(
 			'text-white bg-bg-error'
