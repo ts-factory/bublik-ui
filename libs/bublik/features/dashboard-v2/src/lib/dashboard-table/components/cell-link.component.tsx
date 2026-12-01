@@ -65,9 +65,14 @@ const BADGE_TEXT_LEFT = 8;
 
 export const linkStyles = cva({
 	base: [
-		'py-0.5 px-2 truncate rounded hover:underline',
+		'py-0.5 px-2 truncate rounded',
 		'text-[0.75rem] font-medium leading-[1.125rem]'
-	]
+	],
+	variants: {
+		/** Only a cell that leads somewhere is underlined on hover. */
+		isLink: { true: 'hover:underline', false: '' }
+	},
+	defaultVariants: { isLink: true }
 });
 
 export interface CellLinkProps {
@@ -95,7 +100,7 @@ export function CellLink({
 			<LinkHintCard value={cellString} heading={heading}>
 				<span
 					{...cellAttributes(cellKey)}
-					className={cn(linkStyles(), bgColor)}
+					className={cn(linkStyles({ isLink: false }), bgColor)}
 				>
 					{cellString}
 				</span>

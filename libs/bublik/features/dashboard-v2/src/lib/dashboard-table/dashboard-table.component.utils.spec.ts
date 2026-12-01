@@ -73,6 +73,19 @@ describe('createColorMap', () => {
 		expect(map.getCellColor('total', 0)).toBe('bg-badge-1');
 	});
 
+	it('tells a NOK of 0 apart, which is shown without a link', () => {
+		const map = createColorMap(rows, headers, payload);
+
+		expect(map.isNokZero('unexpected', 0)).toBe(true);
+		expect(map.isNokZero('unexpected', '0')).toBe(true);
+		expect(map.isNokZero('unexpected', 3)).toBe(false);
+		expect(map.isNokZero('unexpected', '')).toBe(false);
+		expect(map.isNokZero('total', 0)).toBe(false);
+		expect(createColorMap(rows, headers).isNokZero('unexpected', 0)).toBe(
+			false
+		);
+	});
+
 	const wide = Array.from({ length: 20 }, (_, index) => `column${index}`);
 	const wideHeaders = wide.map((key) => ({ key, name: key }));
 	const wideRows = [

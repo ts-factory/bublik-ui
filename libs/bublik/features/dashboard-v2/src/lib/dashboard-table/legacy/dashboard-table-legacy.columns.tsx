@@ -81,12 +81,15 @@ export const createLegacyColumns = (
 				}
 
 				if (cell?.payload) {
+					// A NOK of 0 is shown as text, not as a link to the run.
+					const isNokZero = map.isNokZero(key, cell.value);
+
 					return (
 						<CellLink
-							data={cell}
+							data={isNokZero ? { value: cell.value } : cell}
 							cellKey={key}
 							bgColor={map.getCellColor(key, cell.value, isRowError(api.row))}
-							hint={payload[key]}
+							hint={isNokZero ? undefined : payload[key]}
 							heading={name}
 						/>
 					);

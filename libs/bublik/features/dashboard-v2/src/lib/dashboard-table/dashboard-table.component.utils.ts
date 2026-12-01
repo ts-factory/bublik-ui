@@ -210,10 +210,17 @@ export const createColorMap = (
 
 	const getColorByKey = (key: string) => colorMap.get(key);
 
+	/**
+	 * A NOK of 0: nothing went wrong in the run, so the cell is neither
+	 * coloured nor a link to it.
+	 */
+	const isNokZero = (key: string, value: unknown) =>
+		nokKeys.has(key) && String(value).trim() !== '' && Number(value) === 0;
+
 	/** The colour of one cell: its column's, or for a NOK of 0 none. */
 	const getCellColor = (key: string, value: unknown, onErrorRow = false) => {
 		if (!nokKeys.has(key)) return getColorByKey(key);
-		if (Number(value) === 0) return NOK_BADGE_CLASS.ok;
+		if (isNokZero(key, value)) return NOK_BADGE_CLASS.ok;
 
 		return onErrorRow ? NOK_BADGE_CLASS.nokOnErrorRow : NOK_BADGE_CLASS.nok;
 	};
@@ -252,5 +259,5 @@ export const createColorMap = (
 		);
 	});
 
-	return { getColorByKey, getCellColor };
+	return { getColorByKey, getCellColor, isNokZero };
 };
