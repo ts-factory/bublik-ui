@@ -1,5 +1,18 @@
 
 
+### [2.20.3](https://github.com/ts-factory/bublik-ui/compare/v2.20.2...v2.20.3) (2026-12-01)
+
+
+### 🚀 New Feature
+
+* **dashboard:** make red NOK badges a preference, off by default ([180ea7e](https://github.com/ts-factory/bublik-ui/commit/180ea7ef26d08705030f9e3db3d763b16bf15db2))
+
+
+### 🐛 Bug Fix
+
+* **dashboard:** drop the run link from a NOK of 0 ([3fac6c1](https://github.com/ts-factory/bublik-ui/commit/3fac6c17a8dd24d2b8285fc174b62ddba0248c26))
+* **dashboard:** show a NOK of 0 without an outline ([4e8040e](https://github.com/ts-factory/bublik-ui/commit/4e8040eb9981555ca8abaf66efb066a13bc9519e))
+
 ### [2.20.2](https://github.com/ts-factory/bublik-ui/compare/v2.20.1...v2.20.2) (2026-12-01)
 
 ### [2.20.1](https://github.com/ts-factory/bublik-ui/compare/v2.20.0...v2.20.1) (2026-11-30)

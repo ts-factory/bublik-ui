@@ -1,7 +1,7 @@
 {
-	"date": "2026.11.30",
-	"summary": "chore(release): v2.20.1",
-	"revision": "f0e432aaa",
-	"branch": "release-2.20.2",
-	"latestTag": "v2.20.2"
+	"date": "2026.12.01",
+	"summary": "feat(dashboard): make red NOK badges a preference, off by default",
+	"revision": "180ea7ef2",
+	"branch": "release-2.20.3",
+	"latestTag": "v2.20.3"
 }
