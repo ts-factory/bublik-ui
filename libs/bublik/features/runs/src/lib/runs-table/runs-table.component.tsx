@@ -26,8 +26,13 @@ import { RunsData } from '@/shared/types';
 import { Skeleton, cn, Pagination } from '@/shared/tailwind-ui';
 import { BublikEmptyState, BublikErrorState } from '@/bublik/features/ui-state';
 
-import { columns, METADATA_COLUMN_ID } from './runs-table.columns';
+import {
+	DATES_COLUMN_ID,
+	columns,
+	METADATA_COLUMN_ID
+} from './runs-table.columns';
 import { RunCommentChip } from './run-comment-chip.component';
+import { RunIdChip } from './run-id-chip.component';
 import { runCommentOf } from './run-comment.utils';
 import { globalFilterFn } from './runs-table.utils';
 
@@ -272,6 +277,8 @@ function RunsRow(props: RunsRowProps) {
 				const className = cell.column.columnDef.meta?.className || '';
 				// The comment sits over the run's metadata.
 				const holdsComment = cell.column.id === METADATA_COLUMN_ID;
+				// And its number over the dates.
+				const holdsRunId = cell.column.id === DATES_COLUMN_ID;
 
 				return (
 					<td
@@ -284,13 +291,16 @@ function RunsRow(props: RunsRowProps) {
 							cellIdx === cells.length - 1 && 'border-r rounded-r',
 							isHovered && 'border-primary',
 							isSelected && 'bg-primary-wash border-primary',
-							holdsComment && 'relative',
+							(holdsComment || holdsRunId) && 'relative',
 							className
 						)}
 						onMouseEnter={() => setIsHovered(true)}
 						onMouseLeave={() => setIsHovered(false)}
 					>
 						{flexRender(cell.column.columnDef.cell, cell.getContext())}
+						{holdsRunId ? (
+							<RunIdChip runId={runId} overHeader={isFirst && isBelowHeader} />
+						) : null}
 						{holdsComment ? (
 							<>
 								{isFirst ? (

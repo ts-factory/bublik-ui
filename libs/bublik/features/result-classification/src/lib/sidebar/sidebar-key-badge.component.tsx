@@ -15,6 +15,16 @@ export function runKeyTooltip(runId: string, runName: string): string {
 	return runName ? `Run #${runId}: ${runName}` : `Run #${runId}`;
 }
 
+/**
+ * The key chip's face, for a `Neutral` badge: mono, unshouted, in the body
+ * colour, with a faint outline that holds up on a highlighted row.
+ */
+export const KEY_BADGE_CLASS = cn(
+	CLASSIFICATION_BADGE_CLASS,
+	'py-0 px-1.5 leading-4 normal-case tracking-normal font-mono',
+	'text-text-primary border-text-menu/15'
+);
+
 export interface SidebarKeyBadgeProps {
 	/** The entity's key or number, as drawn: `E2E-146`, `#1234`. */
 	label: string;
@@ -53,10 +63,9 @@ export function SidebarKeyBadge({
 				// width, and a badge that could not shrink would ride over the
 				// chevron instead, taking its right margin with it.
 				className={cn(
-					CLASSIFICATION_BADGE_CLASS,
-					'ml-auto mr-1.5 self-center min-w-0 block py-0 px-1.5 leading-4',
-					'max-w-[9rem] truncate normal-case tracking-normal font-mono',
-					'border-text-menu/15 transition-opacity',
+					KEY_BADGE_CLASS,
+					'ml-auto mr-1.5 self-center min-w-0 block',
+					'max-w-[9rem] truncate transition-opacity',
 					closed && 'line-through opacity-60',
 					!isSidebarOpen && 'opacity-0'
 				)}

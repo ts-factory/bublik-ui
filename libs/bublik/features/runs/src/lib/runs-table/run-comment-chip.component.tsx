@@ -164,5 +164,5 @@ function RunCommentChip(props: RunCommentChipProps) {
 	);
 }
 
-export { RunCommentChip };
+export { RunCommentChip, rowCornerLayer };
 export type { RunCommentChipProps };

@@ -18,6 +18,8 @@ import { DatesHeader, ColumnDates, RunLinks, ColumnSummary } from './columns';
 
 /** The column the run comment is drawn above. */
 export const METADATA_COLUMN_ID = 'Metadata';
+/** The column the run's number is drawn above. */
+export const DATES_COLUMN_ID = 'Dates';
 
 declare module '@tanstack/react-table' {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -83,7 +85,7 @@ export const columns: ColumnDef<RunsData>[] = [
 	},
 	{
 		header: () => <DatesHeader />,
-		id: 'Dates',
+		id: DATES_COLUMN_ID,
 		accessorFn: ({ start, finish }) => ({ start, finish }),
 		cell: ({ cell }) => {
 			const { start, finish } = cell.getValue<{
