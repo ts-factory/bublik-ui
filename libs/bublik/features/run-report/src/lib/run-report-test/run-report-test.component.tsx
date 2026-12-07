@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef, useMemo } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 
-import { ArgsValBlock, RecordBlock } from '@/shared/types';
+import { ArgsValBlock, RecordBlock, ReportTable } from '@/shared/types';
 import {
 	usePageContainer,
 	usePlatformSpecificCtrl,
@@ -35,6 +35,25 @@ import type { ArgValNavigationItem } from '../run-report-navigation.utils';
 
 const INITIAL_RECORDS_RENDER_COUNT = 10;
 const RECORDS_RENDER_CHUNK_SIZE = 10;
+const RECORD_BLOCK_HEIGHT = 412;
+const RECORD_HEADER_HEIGHT = 36;
+const TABLE_ROW_HEIGHT = 36;
+
+/** Rendered height of a table-only record, for its placeholder. */
+function estimateTableHeight(table: ReportTable): number {
+	const headerHeight =
+		table.data.length > 1 ? TABLE_ROW_HEIGHT * 3 : TABLE_ROW_HEIGHT;
+	const xValues = new Set(
+		table.data.flatMap((series) =>
+			series.points.map((point) => String(point.x_value))
+		)
+	);
+
+	return Math.min(
+		RECORD_HEADER_HEIGHT + headerHeight + xValues.size * TABLE_ROW_HEIGHT,
+		RECORD_BLOCK_HEIGHT
+	);
+}
 
 interface RunReportTestBlockProps {
 	enableChartView: boolean;
@@ -338,10 +357,22 @@ function MeasurementBlock(props: RunReportEntityBlockProps) {
 		freezeOnceVisible: true
 	});
 
+	// Without a chart the record is only as tall as its table, up to the
+	// height a chart would take; a chart keeps the fixed height it plots in.
+	const isTableOnly = !chart && enableTableView && Boolean(table?.data.length);
+
 	return (
 		<div className="flex flex-col pl-1" ref={contentRef}>
 			<div
-				className="flex flex-col h-[412px]"
+				className={cn(
+					'flex flex-col',
+					isTableOnly ? 'max-h-[412px]' : 'h-[412px]'
+				)}
+				style={
+					isTableOnly && !shouldRenderHeavyContent && table
+						? { height: estimateTableHeight(table) }
+						: undefined
+				}
 				id={encodeURIComponent(id)}
 				data-testid="run-report-record-block"
 				data-report-item-id={id}
@@ -371,7 +402,12 @@ function MeasurementBlock(props: RunReportEntityBlockProps) {
 						zIndex: 5
 					}}
 				/>
-				<div className="flex overflow-y-auto h-full overflow-x-hidden">
+				<div
+					className={cn(
+						'flex overflow-y-auto overflow-x-hidden min-h-0',
+						isTableOnly ? 'flex-auto' : 'h-full'
+					)}
+				>
 					{shouldRenderHeavyContent ? (
 						<>
 							{chart ? (
