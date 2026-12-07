@@ -11,13 +11,6 @@
  */
 export const FEATURE_FLAGS = [
 	{
-		id: 'dashboard-grid',
-		name: 'Dashboard Grid Layout',
-		isNew: true,
-		description:
-			'Lay the dashboard table out as a grid: numbers right-aligned, header text aligned with badge text, and columns sized by their content so long names keep room when the window is narrow.'
-	},
-	{
 		id: 'dashboard-notes-button',
 		name: 'Dashboard Notes as Buttons',
 		isNew: true,

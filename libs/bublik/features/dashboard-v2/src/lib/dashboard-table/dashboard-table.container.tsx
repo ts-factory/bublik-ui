@@ -13,7 +13,6 @@ import { useFeatureFlag } from '@/bublik/features/feature-flags';
 import { useUserPreferences } from '@/bublik/features/user-preferences';
 
 import { DashboardTable } from './dashboard-table.component';
-import { DashboardTableLegacy } from './legacy';
 import {
 	DASHBOARD_TABLE_ID,
 	DashboardTableId,
@@ -23,7 +22,7 @@ import {
 	useDashboardTvMode,
 	usePrefetchNextAndPreviousDay
 } from '../hooks';
-import { renderLegacySubrow, renderSubrow } from '../subrow';
+import { renderSubrow } from '../subrow';
 
 const modeToLayout = new Map<DASHBOARD_MODE | DashboardMode, 'row' | 'column'>([
 	[DASHBOARD_MODE.Rows, 'row'],
@@ -90,7 +89,6 @@ export const DashboardTableContainer = ({
 	const { isEnabled } = useDashboardReload();
 	const { term } = useDashboardSearchTerm();
 	const { isTvModeEnabled } = useDashboardTvMode();
-	const [isGridEnabled] = useFeatureFlag('dashboard-grid');
 	const [notesAsButton] = useFeatureFlag('dashboard-notes-button');
 	const { userPreferences } = useUserPreferences();
 	const requestedDate = date || initialDate;
@@ -165,14 +163,6 @@ export const DashboardTableContainer = ({
 		notesAsButton,
 		redNok: userPreferences.dashboard.redNok
 	};
-
-	// The grid table is behind the `dashboard-grid` flag (Settings → Beta)
-	// until it graduates; the flex table stays the default.
-	if (!isGridEnabled) {
-		return (
-			<DashboardTableLegacy {...tableProps} renderSubrow={renderLegacySubrow} />
-		);
-	}
 
 	return (
 		<DashboardTable

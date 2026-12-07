@@ -21,30 +21,15 @@ export const isRowError = (row: Row<DashboardData>) => {
 	return row.original.context.conclusion === RUN_STATUS.Error;
 };
 
-export const getColumnWidth = (
-	rows: DashboardData[],
-	accessor: string,
-	headerText: string
-) => {
-	const MAX_WIDTH = 400;
-	const MAGIC_SPACING = 14;
-
-	const maxLengthInColumn = getMaxLengthInColumn(rows, accessor);
-	const maxLength = Math.max(maxLengthInColumn, headerText.length);
-
-	return Math.min(MAX_WIDTH, maxLength * MAGIC_SPACING + 128);
-};
-
 /**
  * Grid tracks for the data columns, keyed by column key.
  *
  * Every column is an `fr` track weighted by the length of its longest value,
- * so leftover width is shared in proportion to the content, as the flex
- * layout did, and a sparse day does not hand it all to one column. The
- * weights have no fixed base (unlike `getColumnWidth`): short columns are
- * light, so on a narrow row they stay near their content and the long text
- * columns keep as much as possible. The columns differ in how far they may
- * shrink: numbers and short text stop at their content width (`min-content`,
+ * so leftover width is shared in proportion to the content, and a sparse
+ * day does not hand it all to one column. The weights have no fixed base:
+ * short columns are light, so on a narrow row they stay near their content
+ * and the long text columns keep as much as possible. The columns differ in
+ * how far they may shrink: numbers and short text stop at their content width (`min-content`,
  * so a header's sort arrow may give way but a number never truncates); long
  * text columns truncate, but keep room for their first characters, so a
  * deficit lands on the longest column first and a short name next to a long
