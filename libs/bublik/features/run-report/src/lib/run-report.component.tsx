@@ -1,6 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* SPDX-FileCopyrightText: 2024 OKTET LTD */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+	ReactNode,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState
+} from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { BooleanParam, useQueryParam, withDefault } from 'use-query-params';
 import {
@@ -132,7 +139,23 @@ interface TableOfContentsItem {
 	type: string;
 	id: string;
 	label: string;
+	/** Shown after the label, e.g. what a comparison found in the item. */
+	badge?: ReactNode;
 	children?: TableOfContentsItem[];
+}
+
+/** Search params that say which report is open: a contents link keeps them. */
+const REPORT_IDENTITY_PARAMS = ['config', 'base', 'threshold', 'changed'];
+
+function getReportIdentitySearch(params: URLSearchParams): string {
+	const search = new URLSearchParams();
+
+	for (const name of REPORT_IDENTITY_PARAMS) {
+		const value = params.get(name);
+		if (value !== null) search.set(name, value);
+	}
+
+	return `?${search.toString()}`;
 }
 
 function generateTableOfContents(data: ReportRoot): TableOfContentsItem[] {
@@ -202,7 +225,6 @@ function TableOfContentsItem({ item, depth = 0 }: TableOfContentsItemProps) {
 		withDefault(BooleanParam, isOpenByDefault)
 	);
 	const [params] = useSearchParams();
-	const configid = params.get('config');
 
 	return (
 		<Collapsible open={open} onOpenChange={setOpen}>
@@ -236,7 +258,7 @@ function TableOfContentsItem({ item, depth = 0 }: TableOfContentsItemProps) {
 					<LinkWithProject
 						data-testid="run-report-toc-link"
 						to={{
-							search: `?config=${configid}`,
+							search: getReportIdentitySearch(params),
 							hash: encodeURIComponent(item.id)
 						}}
 						className={cn(
@@ -249,6 +271,7 @@ function TableOfContentsItem({ item, depth = 0 }: TableOfContentsItemProps) {
 					>
 						{item.label}
 					</LinkWithProject>
+					{item.badge}
 				</div>
 			</div>
 			{item.children && item.children.length ? (
@@ -270,10 +293,11 @@ interface RunReportProps {
 	blocks: ReportRoot;
 	details: RunDetailsAPIResponse;
 	runId: number;
+	configId?: number;
 }
 
 function RunReport(props: RunReportProps) {
-	const { blocks, runId, details } = props;
+	const { blocks, runId, configId, details } = props;
 	const location = useLocation();
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
@@ -346,7 +370,12 @@ function RunReport(props: RunReportProps) {
 
 	return (
 		<div className="flex flex-col gap-1 relative">
-			<RunReportHeader label="Info" details={details} runId={runId} />
+			<RunReportHeader
+				label="Info"
+				details={details}
+				runId={runId}
+				configId={configId}
+			/>
 			<ReportConfigurationFrame
 				warnings={blocks.warnings}
 				config={blocks.config}
@@ -522,9 +551,11 @@ const columns = [
 
 interface NotProcessedPointsTableProps {
 	points: NotProcessedPoint[];
+	label?: string;
 }
 
-function NotProcessedPointsTable({ points }: NotProcessedPointsTableProps) {
+function NotProcessedPointsTable(props: NotProcessedPointsTableProps) {
+	const { points, label = 'Not Processed Iterations' } = props;
 	const table = useReactTable({
 		columns,
 		data: points,
@@ -535,7 +566,7 @@ function NotProcessedPointsTable({ points }: NotProcessedPointsTableProps) {
 
 	return (
 		<div className="bg-bg-primary rounded-md">
-			<CardHeader label="Not Processed Iterations" />
+			<CardHeader label={label} />
 			<div className="overflow-x-auto">
 				<div
 					className="min-w-full"
@@ -760,4 +791,13 @@ function RunReportContentItem({
 	);
 }
 
-export { RunReport, RunReportError, RunReportEmpty, RunReportLoading };
+export {
+	NotProcessedPointsTable,
+	ReportConfigurationFrame,
+	RunReport,
+	RunReportEmpty,
+	RunReportError,
+	RunReportLoading,
+	RunReportTableOfContents
+};
+export type { TableOfContentsItem as RunReportTableOfContentsItem };

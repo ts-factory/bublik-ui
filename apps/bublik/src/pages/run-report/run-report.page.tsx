@@ -3,11 +3,13 @@
 import { useEffect } from 'react';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { useParams, useSearchParams, useLocation } from 'react-router-dom';
+import { NumberParam, useQueryParam } from 'use-query-params';
 
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
 import { useRunSidebarState } from '@/bublik/features/run';
 import {
 	ReportStackedContextProvider,
+	RunReportCompareContainer,
 	RunReportContainer,
 	RunReportStackedSelectedContainer,
 	RunReportStackedChartContainer
@@ -23,6 +25,8 @@ function RunReportPage() {
 	const { runId } = useParams<{ runId: string }>();
 	const location = useLocation();
 	const configId = searchParams.get('config');
+	// With a base run the page shows what changed from it to this run
+	const [baseRunId] = useQueryParam('base', NumberParam);
 	const { setLastVisited } = useRunSidebarState();
 	useRunReportPageName({ runId: runId ? Number(runId) : undefined });
 
@@ -51,6 +55,18 @@ function RunReportPage() {
 
 	if (!runId) {
 		return <BublikEmptyState title="No data" description="Run ID is missing" />;
+	}
+
+	if (typeof baseRunId === 'number') {
+		return (
+			<div className="flex flex-col gap-1 p-2">
+				<RunReportCompareContainer
+					runId={Number(runId)}
+					configId={Number(configId)}
+					baseRunId={baseRunId}
+				/>
+			</div>
+		);
 	}
 
 	return (

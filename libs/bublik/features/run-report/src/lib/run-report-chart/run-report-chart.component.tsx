@@ -1,6 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* SPDX-FileCopyrightText: 2024 OKTET LTD */
-import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import {
+	ReactNode,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState
+} from 'react';
 import { useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import ReactEChartsCore from 'echarts-for-react/lib/core';
@@ -12,6 +19,13 @@ import { usePlatformSpecificCtrl } from '@/shared/hooks';
 import { DrawerContent, DrawerRoot } from '@/shared/tailwind-ui';
 
 import {
+	ReportHoverLink,
+	ReportHoverPoint,
+	useChartHoverLink
+} from '../run-report-hover-link';
+import {
+	getReportChartIndexes,
+	getReportChartPoint,
 	ParamsSchema,
 	resolveRunReportChartOptions
 } from './run-report-chart.utils';
@@ -22,15 +36,28 @@ interface RunReportChartProps {
 	isFullScreen?: boolean;
 	stackedButton?: ReactNode;
 	idx: number;
+	/** Links the chart to the table of the record. */
+	hoverLink?: ReportHoverLink;
 }
 
 function RunReportChart(props: RunReportChartProps) {
-	const { chart, isFullScreen = false, stackedButton, idx } = props;
+	const { chart, isFullScreen = false, stackedButton, idx, hoverLink } = props;
 	const { runId } = useParams<{ runId: string }>();
 	const [resultId, setResultId] = useState<number>();
 	const [open, setOpen] = useState(false);
 
 	const chartRef = useRef<ReactEChartsCore>(null);
+
+	const getPoint = useCallback(
+		(seriesIndex: number, dataIndex: number) =>
+			getReportChartPoint(chart, seriesIndex, dataIndex),
+		[chart]
+	);
+	const getIndexes = useCallback(
+		(point: ReportHoverPoint) => getReportChartIndexes(chart, point),
+		[chart]
+	);
+	useChartHoverLink({ link: hoverLink, chartRef, getPoint, getIndexes });
 
 	useEffect(() => {
 		const instance = chartRef.current?.getEchartsInstance();

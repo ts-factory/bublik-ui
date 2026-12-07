@@ -19,6 +19,11 @@ export interface SegmentedTabsProps<T extends string> {
 	items: SegmentedTabItem<T>[];
 	'aria-label': string;
 	className?: string;
+	/**
+	 * `subtle` is a smaller, quieter switch for a control that repeats down a
+	 * page, e.g. on every chart: the filled one would outweigh the content.
+	 */
+	variant?: 'solid' | 'subtle';
 }
 
 /**
@@ -27,7 +32,8 @@ export interface SegmentedTabsProps<T extends string> {
  * Re-clicking the active item keeps it selected.
  */
 export function SegmentedTabs<T extends string>(props: SegmentedTabsProps<T>) {
-	const { value, onChange, items, className } = props;
+	const { value, onChange, items, className, variant = 'solid' } = props;
+	const isSubtle = variant === 'subtle';
 
 	return (
 		<ToggleGroupRoot
@@ -39,7 +45,8 @@ export function SegmentedTabs<T extends string>(props: SegmentedTabsProps<T>) {
 			}}
 			aria-label={props['aria-label']}
 			className={cn(
-				'flex w-fit shrink-0 items-center gap-0.5 rounded-md bg-primary/10 p-0.5',
+				'flex w-fit shrink-0 items-center gap-0.5 rounded-md p-0.5',
+				isSubtle ? 'bg-primary-wash' : 'bg-primary/10',
 				className
 			)}
 		>
@@ -49,11 +56,18 @@ export function SegmentedTabs<T extends string>(props: SegmentedTabsProps<T>) {
 						value={item.value}
 						disabled={item.disabled}
 						className={cn(
-							'flex h-6 items-center whitespace-nowrap rounded px-2 text-xs font-medium transition-colors',
+							'flex items-center whitespace-nowrap rounded font-medium transition-colors',
 							'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
 							'disabled:cursor-not-allowed disabled:opacity-50',
+							isSubtle
+								? 'h-5 px-1.5 text-[0.6875rem] leading-[0.875rem]'
+								: 'h-6 px-2 text-xs',
 							value === item.value
-								? 'bg-primary text-white'
+								? isSubtle
+									? 'bg-bg-primary text-primary shadow-sm'
+									: 'bg-primary text-white'
+								: isSubtle
+								? 'text-text-menu enabled:hover:text-text-primary'
 								: 'text-primary enabled:hover:bg-primary-wash'
 						)}
 					>
