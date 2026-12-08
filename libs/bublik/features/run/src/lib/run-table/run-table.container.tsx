@@ -10,6 +10,7 @@ import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
 import { useUserPreferences } from '@/bublik/features/user-preferences';
 
 import { RunRowStateContextProvider, useGlobalRequirements } from '../hooks';
+import { RunningRowsProvider } from './running-rows.context';
 import {
 	RunTable,
 	RunTableError,
@@ -114,34 +115,38 @@ export const RunTableContainer = ({ runId }: RunTableContainerProps) => {
 
 	return (
 		<RunRowStateContextProvider value={rowStateContext}>
-			<RunTable
-				runId={runId}
-				projectId={projectId}
-				data={data ?? []}
-				openUnexpected={locationState?.openUnexpected}
-				openUnexpectedResults={locationState?.openUnexpectedResults}
-				openUnexpectedIntentId={locationState?.openUnexpectedIntentId}
-				expanded={expanded}
-				globalFilter={globalFilter}
-				onExpandedChange={setExpanded}
-				onGlobalFilterChange={setGlobalFilter}
-				sorting={sorting}
-				onSortingChange={handleSortingChange}
-				columnVisibility={columnVisibility}
-				defaultColumnVisibility={defaultColumnVisibility}
-				defaultColumns={defaultColumns}
-				columnOrder={columnOrder}
-				defaultColumnOrder={defaultColumnOrder}
-				onColumnOrderChange={setColumnOrder}
-				onColumnVisibilityChange={setColumnVisibility}
-				// Dimmed only while the requirements change. The background refetch
-				// after a classify updates the counts in place; the expanded result
-				// table dims on its own.
-				isFetching={isFetching && !currentData}
-				targetIterationId={targetIterationId}
-				resultColumnId={resultColumnId}
-				durationUnits={userPreferences.run.durationUnits}
-			/>
+			<RunningRowsProvider
+				runId={typeof runId === 'string' ? runId : undefined}
+			>
+				<RunTable
+					runId={runId}
+					projectId={projectId}
+					data={data ?? []}
+					openUnexpected={locationState?.openUnexpected}
+					openUnexpectedResults={locationState?.openUnexpectedResults}
+					openUnexpectedIntentId={locationState?.openUnexpectedIntentId}
+					expanded={expanded}
+					globalFilter={globalFilter}
+					onExpandedChange={setExpanded}
+					onGlobalFilterChange={setGlobalFilter}
+					sorting={sorting}
+					onSortingChange={handleSortingChange}
+					columnVisibility={columnVisibility}
+					defaultColumnVisibility={defaultColumnVisibility}
+					defaultColumns={defaultColumns}
+					columnOrder={columnOrder}
+					defaultColumnOrder={defaultColumnOrder}
+					onColumnOrderChange={setColumnOrder}
+					onColumnVisibilityChange={setColumnVisibility}
+					// Dimmed only while the requirements change. The background refetch
+					// after a classify updates the counts in place; the expanded result
+					// table dims on its own.
+					isFetching={isFetching && !currentData}
+					targetIterationId={targetIterationId}
+					resultColumnId={resultColumnId}
+					durationUnits={userPreferences.run.durationUnits}
+				/>
+			</RunningRowsProvider>
 		</RunRowStateContextProvider>
 	);
 };

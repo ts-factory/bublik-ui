@@ -13,6 +13,7 @@ import { cn } from '@/shared/tailwind-ui';
 import { MergedRun, NodeEntity, RunData } from '@/shared/types';
 
 import { ResultTableContainer } from '../../../result-table';
+import { useIsRunningRow } from '../../running-rows.context';
 import { ColumnId } from '../../types';
 import { useMeasure } from 'react-use';
 
@@ -44,6 +45,7 @@ export const RunRow = ({
 	const isTest = row.original?.type === NodeEntity.Test;
 	const isExpandedTest = isTest && isExpanded;
 	const [ref, { height }] = useMeasure<HTMLTableRowElement>();
+	const isRunning = useIsRunningRow(row.original);
 
 	return (
 		<Fragment>
@@ -52,6 +54,7 @@ export const RunRow = ({
 				data-node-type={row.original?.type}
 				data-test-name={row.original?.test_name}
 				data-expanded={isExpanded}
+				data-running={isRunning ? 'true' : 'false'}
 				className={cn(
 					'[&>*]:hover:bg-gray-50 h-full relative',
 					isExpandedTest &&
