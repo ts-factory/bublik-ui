@@ -49,7 +49,7 @@ export function ResultTableContainer(props: ResultTableContainerProps) {
 		iterations,
 		classification,
 		canShowMatrix
-	} = useRunResults(row);
+	} = useRunResults(row, runId);
 	const view: ResultViewMode =
 		requestedView === 'matrix' && canShowMatrix ? 'matrix' : 'list';
 

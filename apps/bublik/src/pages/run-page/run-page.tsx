@@ -17,7 +17,7 @@ import {
 } from '@/bublik/features/result-classification';
 import { DiffFormContainer } from '@/bublik/features/run-diff';
 import { CopyShortUrlButtonContainer } from '@/bublik/features/copy-url';
-import { usePrefetchLogPage } from '@/services/bublik-api';
+import { useLiveRunHandOver, usePrefetchLogPage } from '@/services/bublik-api';
 import {
 	CardHeader,
 	RunModeToggle,
@@ -72,6 +72,7 @@ const RunHeader = ({ runId }: RunHeaderProps) => {
 export const RunPage = () => {
 	const { runId } = useParams<RunPageParams>();
 	usePrefetchLogPage({ runId });
+	useLiveRunHandOver(runId);
 
 	if (!runId) {
 		return <BublikEmptyState title="No data" description="Run ID is missing" />;

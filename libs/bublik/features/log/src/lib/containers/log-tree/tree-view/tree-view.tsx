@@ -468,6 +468,9 @@ export const TreeView: FC<TreeViewProps> = forwardRef<
 						ref={treeRef}
 						outerRef={scrollableRef}
 						treeWalker={treeWalker}
+						// A running run's tree is refetched, which makes a new walker:
+						// keep the nodes the user opened or closed as they were.
+						async
 						height={height}
 						width={width}
 						itemSize={itemSize}
