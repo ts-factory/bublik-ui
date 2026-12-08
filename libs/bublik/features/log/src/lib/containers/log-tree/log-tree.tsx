@@ -5,7 +5,8 @@ import { FC, useCallback, useMemo, useRef, useState } from 'react';
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
 import {
 	useGetTreeByRunIdQuery,
-	useLiveRunPolling
+	useLiveRunPolling,
+	useRunningResults
 } from '@/services/bublik-api';
 import { CardHeader, Skeleton, TooltipProvider } from '@/shared/tailwind-ui';
 import { BublikErrorState } from '@/bublik/features/ui-state';
@@ -51,13 +52,14 @@ export interface TreeContainerProps {
 }
 
 export const TreeContainer: FC<TreeContainerProps> = ({ runId }) => {
-	const { focusId, isShowingRunLog, showRunLog } = useLogPage();
+	const { focusId, isShowingRunLog, showRunLog, setFocusId } = useLogPage();
 	// While the run is going, the tree is refetched as tests start and end.
 	const { data, isLoading, error } = useGetTreeByRunIdQuery(
 		runId,
 		useLiveRunPolling(runId)
 	);
 	const [showOnlyErrors, setShowOnlyErrors] = useState(false);
+	const runningTest = useRunningResults(runId).tests[0];
 
 	const treeWithOnlyErrors = useMemo(() => {
 		if (!data) return null;
@@ -100,6 +102,10 @@ export const TreeContainer: FC<TreeContainerProps> = ({ runId }) => {
 		showRunLog();
 	}, [focusId, showRunLog]);
 
+	const handleRunningClick = useCallback(() => {
+		if (runningTest) setFocusId(runningTest.id);
+	}, [runningTest, setFocusId]);
+
 	if (isLoading) return <TreeLoading />;
 
 	if (error) {
@@ -132,6 +138,8 @@ export const TreeContainer: FC<TreeContainerProps> = ({ runId }) => {
 				onScrollToFocusClick={handleScrollToFocusClick}
 				onRunButtonClick={handleRunButtonClick}
 				onNokClick={handleNokClick}
+				runningTestName={runningTest?.name}
+				onRunningClick={handleRunningClick}
 			/>
 
 			<div className="w-full h-full">

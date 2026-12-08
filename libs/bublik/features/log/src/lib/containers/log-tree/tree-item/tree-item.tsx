@@ -10,7 +10,7 @@ import {
 } from 'react';
 
 import { NodeEntityValue, NodeEntity } from '@/shared/types';
-import { Tooltip, cn, Icon } from '@/shared/tailwind-ui';
+import { Tooltip, cn, Icon, RunningIndicator } from '@/shared/tailwind-ui';
 
 const SkippedIcon = forwardRef<SVGSVGElement, SVGProps<SVGSVGElement>>(
 	(props, ref) => (
@@ -71,6 +71,8 @@ export interface TreeItemProps extends ComponentPropsWithRef<'div'> {
 	paddingStyle: CSSProperties;
 	isRoot: boolean;
 	isSkipped?: boolean;
+	/** Started and not ended, in a run that is still going. */
+	isRunning?: boolean;
 }
 
 export const TreeItem: FC<TreeItemProps> = memo((props) => {
@@ -87,6 +89,7 @@ export const TreeItem: FC<TreeItemProps> = memo((props) => {
 		paddingStyle,
 		path,
 		isSkipped,
+		isRunning,
 		isRoot
 	} = props;
 
@@ -123,6 +126,7 @@ export const TreeItem: FC<TreeItemProps> = memo((props) => {
 					data-log-tree-item-focused={isFocus ? 'true' : 'false'}
 					data-log-tree-item-scrolled={isScroll ? 'true' : 'false'}
 					data-log-tree-item-error={hasError ? 'true' : 'false'}
+					data-log-tree-item-running={isRunning ? 'true' : 'false'}
 					style={selectStyles}
 					onClick={onClick}
 				>
@@ -149,6 +153,14 @@ export const TreeItem: FC<TreeItemProps> = memo((props) => {
 								)}
 								{isSkipped && (
 									<SkippedIcon className="flex-shrink-0 text-text-expected" />
+								)}
+								{/* On the test, and on the packages it runs in, so it can
+								    be found with them collapsed. */}
+								{isRunning && !isRoot && (
+									<RunningIndicator
+										className="ml-1"
+										label={isTest ? 'Running' : undefined}
+									/>
 								)}
 							</div>
 						</div>

@@ -14,7 +14,7 @@ import { useLogPage } from '../../../hooks';
 export const Node: FC<
 	NodeComponentProps<TreeData, FixedSizeNodePublicState<TreeData>>
 > = ({
-	data: { id, entity, nestingLevel, name, has_error, path, skipped },
+	data: { id, entity, nestingLevel, name, has_error, path, skipped, running },
 	treeData: { main_package, focusId, currentScrollId, changeCurrentScrollId },
 	isOpen,
 	setOpen,
@@ -82,6 +82,7 @@ export const Node: FC<
 			isRoot={isMainPackage}
 			hasError={has_error}
 			isSkipped={skipped}
+			isRunning={running}
 			onClick={handleClick}
 			paddingStyle={paddingStyle}
 			style={styles}

@@ -58,7 +58,8 @@ const getNodeData = (
 			path: node.path, // Tree
 			nestingLevel: nestingLevel,
 			isOpenByDefault: nestingLevel === 0, // Mandatory // Root is open by default,
-			skipped: node.skipped
+			skipped: node.skipped,
+			running: node.running
 		},
 		// Meta
 		nestingLevel: nestingLevel,
@@ -442,8 +443,15 @@ export const TreeView: FC<TreeViewProps> = forwardRef<
 		}
 	);
 
+	// Scroll when the focus moves, not when the tree is refetched: a running
+	// run's tree is, every few seconds, and the user may be reading elsewhere.
+	const scrolledFocusId = useRef<string | null>(null);
+
 	useEffect(() => {
-		if (treeRef.current && focusId) scrollToFocus();
+		if (treeRef.current && focusId && scrolledFocusId.current !== focusId) {
+			scrolledFocusId.current = focusId;
+			scrollToFocus();
+		}
 
 		scrollToFocusFuncRef.current = scrollToFocus;
 

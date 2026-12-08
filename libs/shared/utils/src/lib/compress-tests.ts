@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* SPDX-FileCopyrightText: 2021-2023 OKTET Labs Ltd. */
 import { TreeData, NodeData, NodeEntity } from '@/shared/types';
-import { nanoid } from '@reduxjs/toolkit';
 
 import { isPackage } from './tree';
 import { getChunks } from './get-chunks';
@@ -9,7 +8,10 @@ import { getChunks } from './get-chunks';
 const createSuiteFactory =
 	(tree: TreeData) =>
 	(name: string, parentId: string, children: string[]): NodeData => {
-		const id = nanoid(4);
+		// Named after where it sits, so a refetched tree gives a suite the same
+		// id and the tree keeps it open: a running run's tree is refetched
+		// every few seconds.
+		const id = `suite_${parentId}_${children[0]}`;
 		const hasError = children.some((id) => tree[id].has_error);
 		const entity = NodeEntity.Suite;
 

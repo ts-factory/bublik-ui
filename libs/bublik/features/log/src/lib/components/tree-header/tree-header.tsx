@@ -2,7 +2,13 @@
 /* SPDX-FileCopyrightText: 2021-2023 OKTET Labs Ltd. */
 import { FC } from 'react';
 
-import { Tooltip, cn, Icon, ButtonTw } from '@/shared/tailwind-ui';
+import {
+	Tooltip,
+	cn,
+	Icon,
+	ButtonTw,
+	RunningIndicator
+} from '@/shared/tailwind-ui';
 
 import { CardHeader } from '@/shared/tailwind-ui';
 
@@ -13,6 +19,9 @@ export interface TreeHeaderProps {
 	onScrollToFocusClick: () => void;
 	onRunButtonClick: () => void;
 	onNokClick: () => void;
+	/** Name of the test running now, in a run that is still going. */
+	runningTestName?: string;
+	onRunningClick?: () => void;
 }
 
 export const TreeHeader: FC<TreeHeaderProps> = (props) => {
@@ -22,7 +31,9 @@ export const TreeHeader: FC<TreeHeaderProps> = (props) => {
 		isShowingRunLog,
 		onScrollToFocusClick,
 		onRunButtonClick,
-		onNokClick
+		onNokClick,
+		runningTestName,
+		onRunningClick
 	} = props;
 
 	return (
@@ -44,6 +55,20 @@ export const TreeHeader: FC<TreeHeaderProps> = (props) => {
 					</button>
 				</Tooltip>
 
+				{runningTestName && onRunningClick ? (
+					<Tooltip content={`Go to the running test: ${runningTestName}`}>
+						<ButtonTw
+							variant="secondary"
+							size="xss"
+							onClick={onRunningClick}
+							data-testid="log-tree-go-to-running"
+						>
+							{/* The button's text names it; the dot's own label would repeat it. */}
+							<RunningIndicator className="mr-1.5" aria-hidden />
+							Running
+						</ButtonTw>
+					</Tooltip>
+				) : null}
 				<ButtonTw
 					variant="secondary"
 					size="xss"
