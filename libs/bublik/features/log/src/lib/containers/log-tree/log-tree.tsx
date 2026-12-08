@@ -3,7 +3,10 @@
 import { FC, useCallback, useMemo, useRef, useState } from 'react';
 
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
-import { useGetTreeByRunIdQuery } from '@/services/bublik-api';
+import {
+	useGetTreeByRunIdQuery,
+	useLiveRunPolling
+} from '@/services/bublik-api';
 import { CardHeader, Skeleton, TooltipProvider } from '@/shared/tailwind-ui';
 import { BublikErrorState } from '@/bublik/features/ui-state';
 
@@ -49,7 +52,11 @@ export interface TreeContainerProps {
 
 export const TreeContainer: FC<TreeContainerProps> = ({ runId }) => {
 	const { focusId, isShowingRunLog, showRunLog } = useLogPage();
-	const { data, isLoading, error } = useGetTreeByRunIdQuery(runId);
+	// While the run is going, the tree is refetched as tests start and end.
+	const { data, isLoading, error } = useGetTreeByRunIdQuery(
+		runId,
+		useLiveRunPolling(runId)
+	);
 	const [showOnlyErrors, setShowOnlyErrors] = useState(false);
 
 	const treeWithOnlyErrors = useMemo(() => {
