@@ -4,6 +4,7 @@ export * from './dashboard-endpoints';
 export * from './deploy-endpoints';
 export * from './history-endpoints';
 export * from './log-endpoints';
+export * from './live-log-endpoints';
 export * from './measurements-endpoints';
 export * from './run-endpoints';
 export * from './runs-endpoints';

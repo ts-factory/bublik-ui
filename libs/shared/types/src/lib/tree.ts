@@ -28,6 +28,8 @@ export interface NodeData {
 	skipped?: boolean;
 	parentId: string | null;
 	path?: string | null;
+	/** Started and not ended: the node of a run that is still going. */
+	running?: boolean;
 }
 
 export type TreeData = Record<string, NodeData>;

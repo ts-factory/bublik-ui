@@ -237,7 +237,10 @@ export const RunDataResultsSchema = z.object({
 		.optional(),
 	// classification (Plan 2 read-side); optional for backward-compat
 	effective_expected: z.boolean().optional(),
-	issues: z.array(z.custom<ResultIssueRef>()).optional()
+	issues: z.array(z.custom<ResultIssueRef>()).optional(),
+	// An iteration of a run still going that has started and not ended. Its
+	// obtained result is a placeholder until it ends.
+	running: z.boolean().optional()
 });
 
 export type RunDataResults = z.infer<typeof RunDataResultsSchema>;
@@ -437,7 +440,10 @@ export const RunDetailsAPIResponseSchema = z.object({
 	status: z.string().default(''),
 	status_by_nok: z.string().default(''),
 	conclusion: z.nativeEnum(RUN_STATUS),
-	conclusion_reason: z.string().nullable().optional()
+	conclusion_reason: z.string().nullable().optional(),
+	// True while the run is RUNNING and its log is uploaded as it is written,
+	// so finished tests have logs and the running one can be watched.
+	live_logs: z.boolean().optional()
 });
 
 export type RunDetailsAPIResponse = z.infer<typeof RunDetailsAPIResponseSchema>;
