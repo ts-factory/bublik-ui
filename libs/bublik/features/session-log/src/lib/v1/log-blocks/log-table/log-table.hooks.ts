@@ -1,7 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* SPDX-FileCopyrightText: 2021-2023 OKTET Labs Ltd. */
 import { useCallback, useMemo, useState } from 'react';
-import { ExpandedState, PaginationState, Table } from '@tanstack/react-table';
+import {
+	ExpandedState,
+	functionalUpdate,
+	PaginationState,
+	Table,
+	Updater
+} from '@tanstack/react-table';
 
 import { LogTableData } from '@/shared/types';
 import { PaginationProps } from '@/shared/tailwind-ui';
@@ -293,9 +299,21 @@ function useLogTableGlobalFilter(config: UseLogTableGlobalFilterConfig) {
 	const { data, getDefaultFilter } = config;
 
 	const filters = useMemo(() => getFilterOptions(data), [data]);
+	const defaultFilter = useMemo(
+		() => getDefaultFilter?.(filters) ?? getDefaultFilterValue(filters),
+		[filters, getDefaultFilter]
+	);
 
-	const [globalFilter, setGlobalFilter] = useState<LogTableFilterValue>(
-		getDefaultFilter?.(filters) ?? getDefaultFilterValue(filters)
+	// Until the reader picks a filter, the default one follows the rows: rows
+	// added later, as a live log's are, show whatever their level or entity.
+	const [chosen, setChosen] = useState<LogTableFilterValue | null>(null);
+	const globalFilter = chosen ?? defaultFilter;
+	const setGlobalFilter = useCallback(
+		(updater: Updater<LogTableFilterValue>) =>
+			setChosen((previous) =>
+				functionalUpdate(updater, previous ?? defaultFilter)
+			),
+		[defaultFilter]
 	);
 
 	return { filters, globalFilter, setGlobalFilter };
