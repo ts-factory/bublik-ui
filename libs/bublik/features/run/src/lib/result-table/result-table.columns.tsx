@@ -26,6 +26,7 @@ import {
 import {
 	Badge,
 	ParameterValue,
+	RunningIndicator,
 	VerdictList,
 	cn,
 	Tooltip
@@ -168,7 +169,8 @@ export const getColumns = ({
 				effectiveExpected: data.effective_expected,
 				verdicts: data.obtained_result.verdicts,
 				result: data.obtained_result.result_type,
-				issues: data.issues
+				issues: data.issues,
+				running: data.running
 			}),
 			{
 				header: 'Obtained Result',
@@ -205,6 +207,13 @@ export const getColumns = ({
 									? selected.filter((c) => c !== category)
 									: [...selected, category];
 							})
+						);
+					}
+
+					// Started and not ended: its result is a placeholder until it ends.
+					if (obtainedResult.running) {
+						return (
+							<RunningIndicator label="Running" data-testid="result-running" />
 						);
 					}
 

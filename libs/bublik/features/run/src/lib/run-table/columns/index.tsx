@@ -25,6 +25,7 @@ import {
 	COLUMN_GROUPS,
 	createDefaultColumnOrder
 } from '../constants';
+import { RunningRowMarker } from '../running-rows.context';
 
 interface GetColumnsOptions {
 	projectId?: number;
@@ -95,6 +96,7 @@ function getColumns({
 					}}
 					isExpanded={row.getIsExpanded()}
 					depth={row.depth}
+					trailing={<RunningRowMarker row={row.original} />}
 				/>
 			);
 		},
