@@ -35,6 +35,7 @@ import { getMinutes, prepareForSend } from '../utils';
 import { transformRunTable } from '../transform';
 import { API_REDUCER_PATH } from '../constants';
 import { BublikBaseQueryFn, withApiV2 } from '../config';
+import { prepareResultRows } from './live-log-endpoints';
 import { z } from 'zod';
 
 export interface ResultsAndVerdictsForIteration {
@@ -367,7 +368,10 @@ export const runEndpoints = {
 
 					const parsedRequestsResults = requestsResults.map((result) =>
 						result.data
-							? ResultDetailsAPIResponseSchema.parse(result.data)
+							? ResultDetailsAPIResponseSchema.parse({
+									...result.data,
+									results: prepareResultRows(result.data.results)
+							  })
 							: null
 					);
 
