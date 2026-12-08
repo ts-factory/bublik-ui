@@ -7,7 +7,8 @@ import {
 	useGetLogJsonQuery,
 	useGetLogUrlByResultIdQuery,
 	useGetRunDetailsQuery,
-	useGetTreeByRunIdQuery
+	useGetTreeByRunIdQuery,
+	useLiveRunPolling
 } from '@/services/bublik-api';
 import {
 	LogTableContext,
@@ -16,9 +17,13 @@ import {
 	SessionLoading,
 	SessionRoot
 } from '@/bublik/features/session-log';
-import { cn, RunRunning } from '@/shared/tailwind-ui';
+import { cn } from '@/shared/tailwind-ui';
 import { BublikEmptyState, BublikErrorState } from '@/bublik/features/ui-state';
-import { RUN_STATUS } from '@/shared/types';
+import {
+	getTreeStatus,
+	RunningRunLog,
+	useRunningRunLog
+} from '@/bublik/features/live-log';
 
 import { useAllPagesMemory, useIsLogLegacy, useLogPage } from '../../hooks';
 
@@ -203,8 +208,22 @@ export interface JsonLogProps {
 
 const JsonLog = (props: JsonLogProps) => {
 	const { runId, focusId, isShowingRunLog, page } = props;
+	const resultId = isShowingRunLog || !focusId ? null : Number(focusId);
+	// The tree is refetched while the run goes on, shown or not: it tells when
+	// the test ends.
+	const { node, tree } = useGetTreeByRunIdQuery(runId, {
+		...useLiveRunPolling(runId),
+		selectFromResult: ({ data, isError, isSuccess }) => ({
+			node: resultId === null ? undefined : data?.tree[String(resultId)],
+			tree: getTreeStatus({ hasData: Boolean(data), isError, isSuccess })
+		})
+	});
+	// While the run is going, the running test is read live, not as a page.
+	const running = useRunningRunLog({ runId, resultId, node, tree });
 
-	const idToFetch = isShowingRunLog
+	const idToFetch = !running.fetchPage
+		? skipToken
+		: isShowingRunLog
 		? { id: runId }
 		: focusId
 		? page
@@ -212,41 +231,62 @@ const JsonLog = (props: JsonLogProps) => {
 			: { id: focusId }
 		: skipToken;
 
-	const { data, isLoading, isFetching, error } = useGetLogJsonQuery(idToFetch);
+	const { data, isLoading, isFetching, error, refetch } = useGetLogJsonQuery(
+		idToFetch,
+		// A page kept from earlier in a live run may be of a test then running.
+		{ refetchOnMountOrArgChange: running.isLive }
+	);
 	const {
 		data: details,
 		isLoading: detailsLoading,
 		error: detailsError
 	} = useGetRunDetailsQuery(runId ?? skipToken);
 
-	if (isLoading || detailsLoading) {
+	if (detailsLoading || running.isResolving) {
 		return <SessionLoading />;
 	}
 
-	if (details?.conclusion === RUN_STATUS.Running) {
-		return (
-			<div className="flex justify-center items-center w-full h-full">
-				<RunRunning />
+	const logPage =
+		data && details ? (
+			<div
+				key={`${runId}_${focusId}_${page}_${isFetching}`}
+				className={cn(isFetching && 'opacity-40 pointer-events-none', 'p-4')}
+			>
+				<LogMetaContextProvider runDetails={details}>
+					<SessionRoot root={data} />
+				</LogMetaContextProvider>
 			</div>
+		) : null;
+
+	if (running.isLive) {
+		return (
+			<RunningRunLog
+				runId={runId}
+				resultId={resultId}
+				state={running}
+				page={{
+					hasData: Boolean(logPage) && !error,
+					isLoading,
+					error,
+					refetch
+				}}
+			>
+				{logPage}
+			</RunningRunLog>
 		);
+	}
+
+	if (isLoading) {
+		return <SessionLoading />;
 	}
 
 	if (error || detailsError) {
 		return <LogFrameError error={error || detailsError} />;
 	}
 
-	if (!data || !details) {
+	if (!logPage) {
 		return <LogFrameEmpty />;
 	}
 
-	return (
-		<div
-			key={`${runId}_${focusId}_${page}_${isFetching}`}
-			className={cn(isFetching && 'opacity-40 pointer-events-none', 'p-4')}
-		>
-			<LogMetaContextProvider runDetails={details}>
-				<SessionRoot root={data} />
-			</LogMetaContextProvider>
-		</div>
-	);
+	return logPage;
 };
