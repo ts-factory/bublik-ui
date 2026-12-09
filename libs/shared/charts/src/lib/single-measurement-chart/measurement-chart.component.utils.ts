@@ -12,7 +12,7 @@ import {
 	getColorByIdx,
 	sanitizeLegendLabel
 } from '../utils';
-import { EChartsOption } from '../echart';
+import { DatasetOption, EChartsOption } from '../echart';
 
 function resolveXAxisType(
 	axis_x_key: string,
@@ -22,9 +22,9 @@ function resolveXAxisType(
 		const xValue = row[dataset[0].indexOf(axis_x_key)];
 
 		return (
+			typeof xValue === 'string' &&
 			isDate(new Date(xValue)) &&
-			!isNaN(new Date(xValue).getTime()) &&
-			typeof xValue === 'string'
+			!isNaN(new Date(xValue).getTime())
 		);
 	});
 
@@ -129,7 +129,9 @@ function resolveOptions(
 			extraCssText: chartStyles.tooltip,
 			axisPointer: { type: 'line' }
 		},
-		dataset: { source: chart.dataset },
+		// ECharts draws an undefined (null) value as a gap, though its types
+		// leave null out
+		dataset: { source: chart.dataset as DatasetOption['source'] },
 		xAxis: {
 			type: xAxisType,
 			name: chart.axis_x.label,
@@ -352,7 +354,7 @@ function resolveStackedOptions(
 		},
 		dataset: plots.map((plot, idx) => ({
 			id: `dataset_${idx}`,
-			source: plot.dataset
+			source: plot.dataset as DatasetOption['source']
 		})),
 		xAxis: {
 			type: resolveXAxisType(plots[0].axis_x.key, plots[0].dataset),

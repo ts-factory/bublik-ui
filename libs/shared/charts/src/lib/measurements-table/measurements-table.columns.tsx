@@ -76,7 +76,7 @@ export const columns = [
 			);
 		}
 	}),
-	helper.accessor((d) => `${d.value} ${d.units}`, {
+	helper.accessor((d) => (d.value === null ? 'N/A' : `${d.value} ${d.units}`), {
 		header: 'Value',
 		cell: ({ cell, row }) => {
 			return (

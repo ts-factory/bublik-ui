@@ -42,7 +42,12 @@ function resolveRunReportChartOptions(
 					? chart.axis_y.label
 					: d.series,
 			type: state.mode === 'scatter' ? 'scatter' : 'line',
-			data: d.points.map((d) => [d?.[chart.axis_x.key], d?.[chart.axis_y.key]]),
+			// ECharts draws an undefined (null) value as a gap, though its types
+			// leave null out
+			data: d.points.map((d) => [
+				d?.[chart.axis_x.key],
+				d?.[chart.axis_y.key]
+			]) as (string | number)[][],
 			color: getColorByIdx(idx),
 			itemStyle: {
 				color: (params: unknown) => {

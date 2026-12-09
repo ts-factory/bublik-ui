@@ -68,10 +68,14 @@ export type ReportSeries = {
 	points: ReportPoint[];
 };
 
-export type ReportPoint = Record<string, string | number> & {
+export type ReportPoint = Record<string, string | number | null> & {
 	series: 'Suricata Rules';
 	x_value: string;
-	y_value: string;
+	/**
+	 * null if the measurement value is undefined (NaN or infinity in TE) and,
+	 * on a point without metadata, if the series has no point at this X value
+	 */
+	y_value: string | number | null;
 	metadata?: {
 		iteration_id?: number;
 		result_id?: number;

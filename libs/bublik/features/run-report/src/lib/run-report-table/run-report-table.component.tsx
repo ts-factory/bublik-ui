@@ -8,6 +8,7 @@ import { cn, cva } from '@/shared/tailwind-ui';
 import { LogPreviewContainer } from '@/bublik/features/log-preview-drawer';
 
 import { WarningsHoverCard } from '../run-report-warnings';
+import { formatValue, getPointValue } from './run-report-table.utils';
 
 const cellStyles = cva({
 	base: [
@@ -27,18 +28,6 @@ const headerCellStyles = cva({
 		)
 	]
 });
-
-function formatValue(
-	value: string | number | undefined,
-	seriesName?: string,
-	formatters?: Record<string, string>
-) {
-	if (value === undefined || value === null) return <>&ndash;</>;
-
-	const formatter = seriesName ? formatters?.[seriesName] ?? '' : '';
-
-	return `${Number(value)}${formatter}`;
-}
 
 type PointIndex = Map<string, Map<string, ReportPoint>>;
 
@@ -231,7 +220,11 @@ function SingleSeriesTable(props: SingleSeriesTableProps) {
 									data-testid={isCellWithMeta ? 'run-report-cell' : undefined}
 									data-result-id={resultId}
 								>
-									{formatValue(point?.y_value, seriesName, table.formatters)}
+									{formatValue(
+										getPointValue(point),
+										seriesName,
+										table.formatters
+									)}
 								</td>
 							);
 						})}
@@ -382,7 +375,11 @@ function MultipleSeriesTable(props: MultipleSeriesTableProps) {
 									data-testid={isCellWithMeta ? 'run-report-cell' : undefined}
 									data-result-id={resultId}
 								>
-									{formatValue(point?.y_value, seriesName, table.formatters)}
+									{formatValue(
+										getPointValue(point),
+										seriesName,
+										table.formatters
+									)}
 								</td>
 							);
 						})}

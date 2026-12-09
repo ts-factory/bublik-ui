@@ -85,7 +85,8 @@ export interface SingleMeasurementChart {
 	subtitle: string;
 	axis_x: { key: string; label: string };
 	axis_y: { key: string; label: string };
-	dataset: (string | number)[][];
+	/** The header row, then the points; a null value is undefined */
+	dataset: [string[], ...(string | number | null)[][]];
 }
 
 export interface SingleMeasurementTable {
@@ -97,5 +98,6 @@ export interface SingleMeasurementTable {
 	units: string;
 	keys: string[];
 	comments: string[];
-	value: number;
+	/** null if the value is undefined (NaN or infinity in TE) */
+	value: number | null;
 }

@@ -19,6 +19,10 @@ import {
 import { useMeasure } from '@/shared/hooks';
 
 import { useRunReportStacked } from './run-report-stacked.hooks';
+import {
+	formatStackedTooltipValue,
+	getStackedDatasetSource
+} from './run-report-stacked.utils';
 
 type ChartWithContext = {
 	chart: ReportChart;
@@ -140,12 +144,7 @@ function createStackedOptions(
 
 			datasets.push({
 				id: datasetId,
-				source: seriesData.points.map((point) => ({
-					[chart.axis_x.key]: Number(point.x_value),
-					[chart.axis_y.key]: Number(point.y_value),
-					iteration_id: point.metadata?.iteration_id ?? 0,
-					result_id: point.metadata?.result_id ?? 0
-				}))
+				source: getStackedDatasetSource(chart, seriesData)
 			});
 
 			let seriesName: string;
@@ -295,10 +294,7 @@ function createStackedOptions(
 						yValue = value;
 					}
 
-					const formattedValue =
-						typeof yValue === 'number'
-							? yValue.toLocaleString(undefined, { maximumFractionDigits: 2 })
-							: yValue;
+					const formattedValue = formatStackedTooltipValue(yValue);
 
 					tooltip += `${typeof marker === 'string' ? marker : ''} ${
 						typeof seriesName === 'string' ? seriesName : ''

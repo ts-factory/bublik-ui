@@ -62,6 +62,7 @@ echarts.use([
 ]);
 
 export type {
+	DatasetOption,
 	EChartsType,
 	LineSeriesOption,
 	ScatterSeriesOption,
