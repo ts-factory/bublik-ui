@@ -2,7 +2,7 @@
 /* SPDX-FileCopyrightText: 2026 OKTET LTD */
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { NodeData, NodeEntity, RESULT_TYPE } from '@/shared/types';
+import { NodeData, NodeEntity, RESULT_TYPE, RunData } from '@/shared/types';
 
 import {
 	isLiveLogDenied,
@@ -16,6 +16,7 @@ import {
 	prepareResultRows,
 	readLiveLogs,
 	retryAfterSeconds,
+	withoutPlannedRunNodes,
 	withRetryAfter
 } from './live-log-endpoints';
 import { fetchJson } from './log-endpoints';
@@ -114,6 +115,97 @@ describe('a running result', () => {
 
 		expect(data?.tree['suite_a'].running).toBe(true);
 		expect(data?.tree['suite_b'].running).toBe(false);
+	});
+});
+
+describe('what a run has yet to run', () => {
+	const node = (id: string, extra: Partial<NodeData>): NodeData => ({
+		id,
+		name: id,
+		entity: NodeEntity.Test,
+		has_error: false,
+		children: [],
+		parentId: null,
+		...extra
+	});
+
+	test('is marked on the tree, and nothing is from an older backend', () => {
+		const data = markRunningTreeNodes({
+			main_package: '1',
+			tree: {
+				'1': node('1', { entity: NodeEntity.Package, children: ['2', '-3'] }),
+				'2': node('2', {}),
+				'-3': node('-3', { planned: true, iterations: 3, start: null })
+			}
+		});
+
+		expect(data?.tree['2'].planned).toBe(false);
+		expect(data?.tree['-3'].planned).toBe(true);
+		expect(data?.tree['-3'].iterations).toBe(3);
+	});
+
+	test('makes a suite planned when all its tests are', () => {
+		const data = markRunningTreeNodes({
+			main_package: '1',
+			tree: {
+				suite_a: node('suite_a', {
+					entity: NodeEntity.Suite,
+					children: ['2', '-3']
+				}),
+				suite_b: node('suite_b', {
+					entity: NodeEntity.Suite,
+					children: ['-4', '-5']
+				}),
+				'1': node('1', { entity: NodeEntity.Package }),
+				'2': node('2', {}),
+				'-3': node('-3', { planned: true }),
+				'-4': node('-4', { planned: true }),
+				'-5': node('-5', { planned: true })
+			}
+		});
+
+		expect(data?.tree['suite_a'].planned).toBe(false);
+		expect(data?.tree['suite_b'].planned).toBe(true);
+	});
+
+	test('is left out of the stats of runs compared', () => {
+		const stats = (extra: Partial<RunData>): RunData => ({
+			result_id: 1,
+			test_id: 1,
+			exec_seqno: 1,
+			parent_id: null,
+			type: NodeEntity.Package,
+			test_name: 'root',
+			period: '',
+			path: [],
+			stats: {
+				passed: 1,
+				failed: 0,
+				passed_unexpected: 0,
+				failed_unexpected: 0,
+				skipped: 0,
+				skipped_unexpected: 0,
+				abnormal: 0
+			},
+			children: [],
+			...extra
+		});
+		const root = stats({
+			planned_tests: 4,
+			children: [
+				stats({ result_id: 2, type: NodeEntity.Test, planned_tests: 1 }),
+				stats({ result_id: -3, planned: true, planned_tests: 3 })
+			]
+		});
+
+		const compared = withoutPlannedRunNodes(root);
+
+		expect(compared.children.map((child) => child.result_id)).toEqual([2]);
+		expect(compared.planned_tests).toBe(0);
+		expect(compared.children[0].planned_tests).toBe(0);
+		expect(compared.stats).toEqual(root.stats);
+		// The stats as fetched are left as they were, for the run table.
+		expect(root.children).toHaveLength(2);
 	});
 });
 

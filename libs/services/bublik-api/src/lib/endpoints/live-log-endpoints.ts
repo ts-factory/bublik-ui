@@ -12,6 +12,9 @@
  *   over (an interrupted run keeps it);
  * - whether a result is running: `running` on tree nodes and `/results` rows,
  *   where a running row has no obtained result;
+ * - what the run has yet to run, from its execution plan: `planned` nodes of
+ *   the tree and of the run stats, with ids below zero and nothing behind
+ *   them, `iterations` on a planned tree test and `planned_tests` on stats;
  * - the tail endpoint, its arguments and its answer.
  */
 import { z } from 'zod';
@@ -63,10 +66,24 @@ function isRunningResult(value: unknown): boolean {
 }
 
 /**
- * Sets `running` on every node of a tree, so a node from an older backend,
- * which does not send it, reads as not running. A suite the UI groups a big
- * package's tests into runs while one of its tests does: closed, it is what
- * shows the running test.
+ * A tree node or run stats node the run has not started yet, from its
+ * execution plan: its id is below zero, and it has no result, test or log, so
+ * nothing may be asked of the server by its id.
+ */
+function isPlannedResult(value: unknown): boolean {
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		(value as { planned?: unknown }).planned === true
+	);
+}
+
+/**
+ * Sets `running` and `planned` on every node of a tree, so a node from an
+ * older backend, which sends neither, reads as started and not running. A
+ * suite the UI groups a big package's tests into runs while one of its tests
+ * does: closed, it is what shows the running test. It is planned when all its
+ * tests are.
  */
 function markRunningTreeNodes<T extends { tree: Record<string, NodeData> }>(
 	data: T | null
@@ -78,13 +95,33 @@ function markRunningTreeNodes<T extends { tree: Record<string, NodeData> }>(
 
 	for (const node of nodes) {
 		node.running = isRunningResult(node);
+		node.planned = isPlannedResult(node);
 	}
 
 	for (const suite of suites) {
 		suite.running = suite.children.some((id) => data.tree[id]?.running);
+		suite.planned =
+			suite.children.length > 0 &&
+			suite.children.every((id) => data.tree[id]?.planned);
 	}
 
 	return data;
+}
+
+/**
+ * Run stats without the nodes a run has yet to run: for views that match
+ * nodes across runs by test and exec seqno, which planned nodes do not have.
+ */
+function withoutPlannedRunNodes<
+	T extends { children: T[]; planned_tests?: number }
+>(node: T): T {
+	return {
+		...node,
+		planned_tests: 0,
+		children: node.children
+			.filter((child) => !isPlannedResult(child))
+			.map(withoutPlannedRunNodes)
+	};
 }
 
 /**
@@ -254,6 +291,7 @@ export {
 	isLiveLogDenied,
 	isNoLiveLogError,
 	isPageBeingBuilt,
+	isPlannedResult,
 	isRunningResult,
 	liveLogEndpoints,
 	liveTailParams,
@@ -261,6 +299,7 @@ export {
 	prepareResultRows,
 	readLiveLogs,
 	retryAfterSeconds,
+	withoutPlannedRunNodes,
 	withRetryAfter
 };
 export type { LiveTailArgs, LiveTailCursor, LiveTailResponse, LiveTailRow };

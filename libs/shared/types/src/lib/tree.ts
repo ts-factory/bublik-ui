@@ -18,7 +18,8 @@ export const enum NodeEntity {
 export type NodeEntityValue = 'pkg' | 'session' | 'test' | 'suite';
 
 export interface NodeData {
-	start?: string;
+	/** None on a planned node, which has not started. */
+	start?: string | null;
 	id: string;
 	name: string;
 	entity: NodeEntity | NodeEntityValue;
@@ -30,6 +31,14 @@ export interface NodeData {
 	path?: string | null;
 	/** Started and not ended: the node of a run that is still going. */
 	running?: boolean;
+	/**
+	 * In the execution plan of a run that is still going, not started yet:
+	 * its id is below zero, and it has no start, result or log. Listed after
+	 * the started children of its package.
+	 */
+	planned?: boolean;
+	/** A planned test: how many of its iterations, in a row, it stands for. */
+	iterations?: number | null;
 }
 
 export type TreeData = Record<string, NodeData>;
