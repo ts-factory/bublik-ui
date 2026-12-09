@@ -175,6 +175,51 @@ test.describe('Live run', () => {
 	);
 
 	test(
+		'What a live run has yet to run is on the run page',
+		{ tag: ['@live', '@run'] },
+		async ({ page }) => {
+			const live = new LiveRunPage(page);
+			const upload = await startLiveRun(page);
+			const next = nextOtherTest(upload, 0);
+
+			await given('a live run whose first test has started', () =>
+				upload.startTest(0)
+			);
+			await when('I open the run page', async () =>
+				live.run.goto(await upload.runId())
+			);
+			await then(
+				'a test it has yet to run is on the run table, greyed out',
+				() => live.expectPlannedRunTableRow(upload.test(next).path)
+			);
+			await when('that test starts', () => upload.startTest(next));
+			await then('its row is that of a test that is running', () =>
+				live.expectRunTableRowRunning(upload.test(next).path)
+			);
+		}
+	);
+
+	test(
+		'What a live run has yet to run is in the log tree',
+		{ tag: ['@live', '@log'] },
+		async ({ page }) => {
+			const live = new LiveRunPage(page);
+			const upload = await startLiveRun(page);
+
+			await given('a live run whose first test has started', () =>
+				upload.startTest(0)
+			);
+			await when('I open the run log', async () =>
+				live.openRunLog(await upload.runId())
+			);
+			await then(
+				'the tree lists what the run has yet to run, greyed out',
+				async () => live.expectPlannedTreeItem(await upload.plannedUnderMain())
+			);
+		}
+	);
+
+	test(
 		'The running test is marked in the log tree',
 		{ tag: ['@live', '@log'] },
 		async ({ page }) => {

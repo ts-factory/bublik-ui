@@ -38,6 +38,20 @@ Feature: Live run
     When I open the run page
     Then its row on the run table is marked as running
 
+  @live @run
+  Scenario: What a live run has yet to run is on the run page
+    Given a live run whose first test has started
+    When I open the run page
+    Then a test it has yet to run is on the run table, greyed out
+    When that test starts
+    Then its row is that of a test that is running
+
+  @live @log
+  Scenario: What a live run has yet to run is in the log tree
+    Given a live run whose first test has started
+    When I open the run log
+    Then the tree lists what the run has yet to run, greyed out
+
   @live @log
   Scenario: The running test is marked in the log tree
     Given a live run with a test running
