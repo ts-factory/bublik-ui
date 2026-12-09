@@ -543,14 +543,6 @@ function ResultRow(props: ResultRowProps) {
 	} = props;
 	const firstCellRef = useRef<HTMLDivElement>(null);
 	const topEdgeRef = useRef<HTMLSpanElement>(null);
-	// The first row's corner marks reach up over the header's empty bottom
-	// edge, so they are drawn above it while the row sits below it, and under
-	// it once the row scrolls beneath, as the rest of the row is.
-	const isBelowHeader = useIsBelowLine(topEdgeRef, headerBottom, {
-		enabled: idx === 0,
-		rootRef: scrollRef
-	});
-	const marksOverHeader = idx === 0 && isBelowHeader;
 	const isTarget = row.original.result_id === targetIterationId;
 	// Under a selection the click picks the row, and the reference row is the
 	// one set as reference, from the row's hover button or the selection
@@ -587,6 +579,16 @@ function ResultRow(props: ResultRowProps) {
 	});
 
 	const [hovered, setHovered] = useState(false);
+	// A row's corner marks reach up over its top border, into the header's
+	// empty bottom edge whenever the row sits right under the header: the
+	// first row always, any row once the header pins and the rows scroll
+	// up to it. So they are drawn above the header while the row is below
+	// it, and under it once the row scrolls beneath, as the rest of the row
+	// is. Watched only while a mark is shown.
+	const marksOverHeader = useIsBelowLine(topEdgeRef, headerBottom, {
+		enabled: hovered || isReferenceDiffRow,
+		rootRef: scrollRef
+	});
 
 	function handleRowClick(event: ReactMouseEvent<HTMLDivElement>) {
 		const target = event.target as HTMLElement;
@@ -669,7 +671,7 @@ function ResultRow(props: ResultRowProps) {
 						onClick={handleRowClick}
 					>
 						{flexRender(cell.column.columnDef.cell, cell.getContext())}
-						{isFirstCell && idx === 0 ? (
+						{isFirstCell ? (
 							<span
 								ref={topEdgeRef}
 								aria-hidden
