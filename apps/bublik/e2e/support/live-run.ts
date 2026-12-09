@@ -50,6 +50,8 @@ type TreeNode = {
 	name: string | null;
 	entity: string | null;
 	running?: boolean;
+	/** Yet to run: in the run's plan, not started (its id is below zero). */
+	planned?: boolean;
 	start: string | null;
 	children?: number[];
 };
@@ -427,6 +429,23 @@ class LiveRunUpload {
 	}
 
 	/**
+	 * The name of something the run has yet to run right under its main
+	 * package, as the log tree lists it without opening any package.
+	 */
+	async plannedUnderMain(): Promise<string> {
+		const { tree, main } = await this.tree();
+		const planned = (tree[String(main)]?.children ?? [])
+			.map((id) => tree[String(id)])
+			.find((node) => node?.planned);
+
+		return requireCapability(
+			planned?.name ?? undefined,
+			`the +live fixture ${this.bundle.id} has more under its main package ` +
+				'than its first test'
+		);
+	}
+
+	/**
 	 * The result id of test `index` once the run has it: the tree's tests in
 	 * start order, matched on their path (sessions left out, as in the steps
 	 * file) and on how many tests of that path came before.
@@ -446,7 +465,8 @@ class LiveRunUpload {
 					const tests: { id: number; key: string }[] = [];
 					const visit = (id: number, trail: string[]): void => {
 						const node = tree[String(id)];
-						if (!node) return;
+						// What is yet to run has no result to find.
+						if (!node || node.planned) return;
 						const here =
 							node.entity === 'session' ? trail : [...trail, node.name ?? ''];
 						if (node.entity === 'test') tests.push({ id, key: here.join('/') });

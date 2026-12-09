@@ -103,7 +103,39 @@ class LiveRunPage {
 		await this.expectRunTableRowMarked(path, false);
 	}
 
+	/**
+	 * Waits for a test of the run's plan that has not started yet on the run
+	 * table: greyed out, with no counts, as nothing of it has run.
+	 */
+	async expectPlannedRunTableRow(path: string[]): Promise<void> {
+		const name = path.at(-1) ?? '';
+		await expect(async () => {
+			await this.run.expandPackagePath(path.slice(0, -1));
+			await expect(this.run.plannedTestNodeRow(name).first()).toBeVisible({
+				timeout: 2_000
+			});
+		}).toPass({ timeout: LIVE_TIMEOUT });
+		await expect(
+			this.run.firstCountBadge(this.run.plannedTestNodeRow(name).first())
+		).toHaveCount(0);
+	}
+
 	// Log page
+
+	/** Items of the log tree the run has yet to run, by name. */
+	plannedTreeItems(name: string): Locator {
+		return this.page
+			.locator(
+				'[data-testid="log-tree-item"][data-log-tree-item-planned="true"]'
+			)
+			.filter({ hasText: name });
+	}
+
+	async expectPlannedTreeItem(name: string): Promise<void> {
+		await expect(this.plannedTreeItems(name).first()).toBeVisible({
+			timeout: LIVE_TIMEOUT
+		});
+	}
 
 	/** The tree's root, the run's main package, marked as running. */
 	async expectTreeRootRunning(): Promise<void> {
