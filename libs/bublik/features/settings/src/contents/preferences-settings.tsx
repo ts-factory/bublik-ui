@@ -4,6 +4,7 @@ import {
 	DashboardPreferencesForm,
 	HistoryPreferencesForm,
 	LogPreferencesForm,
+	RunPreferencesForm,
 	RunsPreferencesForm
 } from '@/bublik/features/user-preferences';
 import { SettingsPane } from '../components/settings-pane';
@@ -32,6 +33,12 @@ export function PreferencesSettingsContent() {
 				description="Configure runs page filtering behavior"
 			>
 				<RunsPreferencesForm />
+			</SettingsSection>
+			<SettingsSection
+				title="Run"
+				description="Configure the run page's stats table"
+			>
+				<RunPreferencesForm />
 			</SettingsSection>
 			<SettingsSection
 				title="Dashboard"

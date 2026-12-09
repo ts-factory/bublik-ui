@@ -3,7 +3,7 @@
 import { ColumnDef } from '@tanstack/react-table';
 
 import { MergedRun, RunData } from '@/shared/types';
-import { formatDurationToHMS } from '@/shared/utils';
+import { formatDurationToHMS, formatSecondsWithMs } from '@/shared/utils';
 
 import { ColumnId } from '../types';
 import { TableHeader } from '../components/table-header';
@@ -25,24 +25,44 @@ function getDurationSeconds(data: RunData | MergedRun): number | undefined {
 	return Number.isFinite(seconds) ? seconds : undefined;
 }
 
-const durationColumn: ColumnDef<RunData | MergedRun> = {
-	id: ColumnId.Duration,
-	accessorFn: getDurationSeconds,
-	header: () => <TableHeader header="DURATION" />,
-	cell: ({ getValue }) => {
-		const seconds = getValue<number | undefined>();
+/**
+ * A duration as the run table shows it: `00:01:25`, or, with `units` (Settings
+ * › Preferences › Run), as the session log does, `1m 25.300s`.
+ */
+function formatRunDuration(seconds: number, units: boolean): string {
+	return units
+		? formatSecondsWithMs(seconds)
+		: formatDurationToHMS({ seconds });
+}
 
-		if (seconds === undefined) return null;
+interface GetDurationColumnOptions {
+	/** Show durations as the session log does; see `formatRunDuration` */
+	durationUnits?: boolean;
+}
 
-		return (
-			<span className="text-xs whitespace-nowrap" title={`${seconds} s`}>
-				{formatDurationToHMS({ seconds })}
-			</span>
-		);
-	},
-	// Unfinished nodes stay below the real durations whichever way it sorts
-	sortUndefined: 'last',
-	meta: { align: 'right' }
-};
+function getDurationColumn({
+	durationUnits = false
+}: GetDurationColumnOptions = {}): ColumnDef<RunData | MergedRun> {
+	return {
+		id: ColumnId.Duration,
+		accessorFn: getDurationSeconds,
+		header: () => <TableHeader header="DURATION" />,
+		cell: ({ getValue }) => {
+			const seconds = getValue<number | undefined>();
 
-export { durationColumn, getDurationSeconds };
+			if (seconds === undefined) return null;
+
+			return (
+				<span className="text-xs whitespace-nowrap" title={`${seconds} s`}>
+					{formatRunDuration(seconds, durationUnits)}
+				</span>
+			);
+		},
+		// Unfinished nodes stay below the real durations whichever way it sorts
+		sortUndefined: 'last',
+		meta: { align: 'right' }
+	};
+}
+
+export { formatRunDuration, getDurationColumn, getDurationSeconds };
+export type { GetDurationColumnOptions };

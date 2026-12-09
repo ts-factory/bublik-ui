@@ -14,6 +14,8 @@ const LOG_DEFAULTS = {
 
 const DASHBOARD_DEFAULTS = { redNok: false };
 
+const RUN_DEFAULTS = { durationUnits: false };
+
 export const UserPreferencesSchema = z
 	.object({
 		history: z
@@ -64,19 +66,30 @@ export const UserPreferencesSchema = z
 				 */
 				redNok: z.boolean().default(false).catch(false)
 			})
-			.default(DASHBOARD_DEFAULTS)
+			.default(DASHBOARD_DEFAULTS),
+		run: z
+			.object({
+				/**
+				 * Show the run stats table's durations as the session log does,
+				 * e.g. `1m 25.300s`. Off, they are `00:01:25`.
+				 */
+				durationUnits: z.boolean().default(false).catch(false)
+			})
+			.default(RUN_DEFAULTS)
 	})
 	.default({
 		history: { defaultMode: 'linear' },
 		log: LOG_DEFAULTS,
 		runs: { autoApplyBadgeFilters: true },
-		dashboard: DASHBOARD_DEFAULTS
+		dashboard: DASHBOARD_DEFAULTS,
+		run: RUN_DEFAULTS
 	})
 	.catch({
 		history: { defaultMode: 'linear' },
 		log: LOG_DEFAULTS,
 		runs: { autoApplyBadgeFilters: true },
-		dashboard: DASHBOARD_DEFAULTS
+		dashboard: DASHBOARD_DEFAULTS,
+		run: RUN_DEFAULTS
 	});
 
 export const USER_PREFERENCES_DEFAULTS = UserPreferencesSchema.parse({});

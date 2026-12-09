@@ -3,6 +3,7 @@
 import { bublikAPI, useGetRunDetailsQuery } from '@/services/bublik-api';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
+import { useUserPreferences } from '@/bublik/features/user-preferences';
 
 import { RunRowStateContextProvider, useGlobalRequirements } from '../hooks';
 import {
@@ -27,6 +28,7 @@ export const RunTableContainer = ({ runId }: RunTableContainerProps) => {
 	useRunPageName({ runId });
 
 	const { globalRequirements } = useGlobalRequirements();
+	const { userPreferences } = useUserPreferences();
 
 	const {
 		data: runTableResponse,
@@ -130,6 +132,7 @@ export const RunTableContainer = ({ runId }: RunTableContainerProps) => {
 				isFetching={isFetching && !currentData}
 				targetIterationId={targetIterationId}
 				resultColumnId={resultColumnId}
+				durationUnits={userPreferences.run.durationUnits}
 			/>
 		</RunRowStateContextProvider>
 	);

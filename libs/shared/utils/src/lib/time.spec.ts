@@ -5,7 +5,8 @@ import {
 	calculateAbsoluteTimestamp,
 	calculateAbsoluteTestTimes,
 	formatTimestampToFull,
-	formatDurationWithMs
+	formatDurationWithMs,
+	formatSecondsWithMs
 } from './time';
 describe('calculateAbsoluteTimestamp', () => {
 	it('should calculate timestamp for same-day test', () => {
@@ -106,6 +107,23 @@ describe('formatDurationWithMs', () => {
 	it('should return original string if format is invalid', () => {
 		const result = formatDurationWithMs('invalid');
 		expect(result).toBe('invalid');
+	});
+});
+describe('formatSecondsWithMs', () => {
+	it('formats seconds as the session log does', () => {
+		expect(formatSecondsWithMs(3003.437)).toBe('50m 3.437s');
+	});
+	it('shows hours once there are any', () => {
+		expect(formatSecondsWithMs(15538.254)).toBe('4h 18m 58.254s');
+	});
+	it('leaves out milliseconds when there are none', () => {
+		expect(formatSecondsWithMs(85)).toBe('1m 25s');
+	});
+	it('keeps a duration under a second', () => {
+		expect(formatSecondsWithMs(0.012)).toBe('0.012s');
+	});
+	it('rounds float noise to the millisecond', () => {
+		expect(formatSecondsWithMs(59.9999)).toBe('1m 0s');
 	});
 });
 describe('Multi-day test timestamp integration', () => {

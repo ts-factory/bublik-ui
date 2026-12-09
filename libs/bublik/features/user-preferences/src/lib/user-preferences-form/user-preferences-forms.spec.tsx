@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { HistoryPreferencesForm } from './history-preferences-form.component';
 import { LogPreferencesForm } from './log-preferences-form.component';
+import { RunPreferencesForm } from './run-preferences-form.component';
 import { RunsPreferencesForm } from './runs-preferences-form.component';
 
 function storedPreferences(): Record<string, Record<string, unknown>> {
@@ -162,5 +163,20 @@ describe('RunsPreferencesForm', () => {
 		await userEvent.click(toggle);
 
 		expect(storedPreferences().runs.autoApplyBadgeFilters).toBe(false);
+	});
+});
+
+describe('RunPreferencesForm', () => {
+	it('switches run durations to the session log format', async () => {
+		render(<RunPreferencesForm />);
+
+		const toggle = screen.getByRole('switch', {
+			name: 'Show durations as 1m 25s'
+		});
+		expect(toggle.getAttribute('aria-checked')).toBe('false');
+
+		await userEvent.click(toggle);
+
+		expect(storedPreferences().run.durationUnits).toBe(true);
 	});
 });

@@ -5,3 +5,4 @@ export * from './history-preferences-form.component';
 export * from './log-preferences-form.component';
 export * from './runs-preferences-form.component';
 export * from './dashboard-preferences-form.component';
+export * from './run-preferences-form.component';

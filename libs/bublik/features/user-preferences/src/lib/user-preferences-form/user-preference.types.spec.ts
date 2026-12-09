@@ -21,6 +21,19 @@ describe('UserPreferencesSchema', () => {
 		expect(preferences.runs.autoApplyBadgeFilters).toBe(false);
 	});
 
+	it('shows run durations as hours, minutes and seconds by default', () => {
+		expect(USER_PREFERENCES_DEFAULTS.run.durationUnits).toBe(false);
+	});
+
+	it('adds the run default to preferences stored before it', () => {
+		const preferences = UserPreferencesSchema.parse({
+			dashboard: { redNok: true }
+		});
+
+		expect(preferences.run).toEqual({ durationUnits: false });
+		expect(preferences.dashboard.redNok).toBe(true);
+	});
+
 	it('remembers all log pages by default', () => {
 		expect(USER_PREFERENCES_DEFAULTS.log.rememberAllPages).toBe(true);
 	});

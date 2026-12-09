@@ -17,7 +17,7 @@ import {
 import { getTreeNode } from '@/bublik/run-utils';
 
 import { badgeColumns } from './badge-columns';
-import { durationColumn } from './duration-column';
+import { getDurationColumn } from './duration-column';
 import { TestComments } from '../components/test-comments';
 import { ColumnId } from '../types';
 import {
@@ -30,6 +30,8 @@ interface GetColumnsOptions {
 	projectId?: number;
 	defaultColumns?: RunStatsColumn[];
 	columnOrder?: ColumnId[];
+	/** Show durations as the session log does, from the user preferences */
+	durationUnits?: boolean;
 }
 
 function groupColumnsByOrder(
@@ -63,7 +65,8 @@ function groupColumnsByOrder(
 function getColumns({
 	projectId,
 	defaultColumns,
-	columnOrder
+	columnOrder,
+	durationUnits
 }: GetColumnsOptions) {
 	const helper = createColumnHelper<RunData | MergedRun>();
 
@@ -168,7 +171,7 @@ function getColumns({
 			meta: { className: 'text-right w-px px-0' }
 		}),
 		...badgeColumns,
-		durationColumn
+		getDurationColumn({ durationUnits })
 	] as ColumnDef<RunData | MergedRun>[];
 	const columnsById = new Map(
 		columns.map((column) => [column.id as ColumnId, column])

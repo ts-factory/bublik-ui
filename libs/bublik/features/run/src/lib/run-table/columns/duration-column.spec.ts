@@ -10,7 +10,11 @@ import { describe, expect, it } from 'vitest';
 import { MergedRun, RunData } from '@/shared/types';
 
 import { ColumnId } from '../types';
-import { durationColumn, getDurationSeconds } from './duration-column';
+import {
+	formatRunDuration,
+	getDurationColumn,
+	getDurationSeconds
+} from './duration-column';
 
 function node(duration: RunData['duration']): RunData {
 	return { duration } as RunData;
@@ -36,12 +40,23 @@ describe('getDurationSeconds', () => {
 	});
 });
 
+describe('formatRunDuration', () => {
+	it('shows hours, minutes and seconds by default', () => {
+		expect(formatRunDuration(3003.437, false)).toBe('00:50:03');
+	});
+
+	it('shows the session log format when the preference asks for it', () => {
+		expect(formatRunDuration(3003.437, true)).toBe('50m 3.437s');
+		expect(formatRunDuration(0.012, true)).toBe('0.012s');
+	});
+});
+
 describe('sorting by duration', () => {
 	function sortedDurations(desc: boolean) {
 		const data = ['5', null, '300', undefined, '42'].map(node);
 		const table = createTable<RunData | MergedRun>({
 			data,
-			columns: [durationColumn],
+			columns: [getDurationColumn()],
 			getCoreRowModel: getCoreRowModel(),
 			getSortedRowModel: getSortedRowModel(),
 			state: { sorting: [{ id: ColumnId.Duration, desc }] },

@@ -100,6 +100,8 @@ export interface RunTableProps {
 	projectId?: number;
 	targetIterationId?: number;
 	resultColumnId?: string;
+	/** Show durations as the session log does (Settings › Preferences › Run) */
+	durationUnits?: boolean;
 }
 
 export const RunTable = (props: RunTableProps) => {
@@ -125,12 +127,13 @@ export const RunTable = (props: RunTableProps) => {
 		runId,
 		projectId,
 		targetIterationId,
-		resultColumnId
+		resultColumnId,
+		durationUnits
 	} = props;
 
 	const columns = useMemo(
-		() => getColumns({ projectId, defaultColumns, columnOrder }),
-		[columnOrder, defaultColumns, projectId]
+		() => getColumns({ projectId, defaultColumns, columnOrder, durationUnits }),
+		[columnOrder, defaultColumns, durationUnits, projectId]
 	);
 
 	const table = useReactTable<RunData | MergedRun>({

@@ -319,3 +319,18 @@ export function formatDurationWithMs(durationString?: string): string {
 
 	return result.join(' ');
 }
+
+/**
+ * Seconds as the session log shows a duration, e.g. 3003.437 as
+ * `50m 3.437s`: hours and minutes only once there are any, milliseconds only
+ * when they are not zero.
+ */
+export function formatSecondsWithMs(totalSeconds: number): string {
+	const totalMs = Math.round(Math.max(totalSeconds, 0) * 1000);
+	const hours = Math.floor(totalMs / 3600000);
+	const minutes = Math.floor((totalMs % 3600000) / 60000);
+	const seconds = Math.floor((totalMs % 60000) / 1000);
+	const ms = (totalMs % 1000).toString().padStart(3, '0');
+
+	return formatDurationWithMs(`${hours}:${minutes}:${seconds}.${ms}`);
+}
