@@ -73,6 +73,10 @@ export interface TreeItemProps extends ComponentPropsWithRef<'div'> {
 	isSkipped?: boolean;
 	/** Started and not ended, in a run that is still going. */
 	isRunning?: boolean;
+	/** Yet to run, in a run that is still going: it has no log. */
+	isPlanned?: boolean;
+	/** A planned test: how many of its iterations, in a row, it stands for. */
+	iterations?: number | null;
 }
 
 export const TreeItem: FC<TreeItemProps> = memo((props) => {
@@ -90,16 +94,23 @@ export const TreeItem: FC<TreeItemProps> = memo((props) => {
 		path,
 		isSkipped,
 		isRunning,
+		isPlanned,
+		iterations,
 		isRoot
 	} = props;
 
 	const isTest = entity === NodeEntity.Test;
 	const isSuite = entity === NodeEntity.Suite;
 	const isDisabled = isSuite || isRoot;
-	const isFocus = isFocused && !isShowingRunLog;
+	// Nothing to select in what the run has yet to run: a planned test does
+	// nothing on a click, a planned package only opens.
+	const isInert = Boolean(isPlanned && isTest);
+	const isFocus = isFocused && !isShowingRunLog && !isPlanned;
 	const isScroll = isScrolled && !isShowingRunLog;
 
-	const tooltipPath = path || '';
+	const tooltipPath = isPlanned
+		? `${path || label} · not started yet`
+		: path || '';
 
 	const arrowStyles = {
 		opacity: isRoot ? 0 : 1,
@@ -116,7 +127,11 @@ export const TreeItem: FC<TreeItemProps> = memo((props) => {
 			<Tooltip content={tooltipPath} side="bottom" disabled={isDisabled}>
 				<div
 					className={cn(
-						'flex items-center justify-center w-full h-full min-w-0 mx-4 rounded cursor-pointer border border-transparent hover:border-primary hover:bg-bg-primary active:bg-primary-wash active:text-primary',
+						'flex items-center justify-center w-full h-full min-w-0 mx-4 rounded border border-transparent',
+						isInert
+							? 'cursor-default'
+							: 'cursor-pointer hover:border-primary hover:bg-bg-primary active:bg-primary-wash active:text-primary',
+						isPlanned && 'text-text-menu',
 						isFocus && 'text-primary bg-primary-wash',
 						isScroll && 'bg-bg-primary border-primary'
 					)}
@@ -127,6 +142,8 @@ export const TreeItem: FC<TreeItemProps> = memo((props) => {
 					data-log-tree-item-scrolled={isScroll ? 'true' : 'false'}
 					data-log-tree-item-error={hasError ? 'true' : 'false'}
 					data-log-tree-item-running={isRunning ? 'true' : 'false'}
+					data-log-tree-item-planned={isPlanned ? 'true' : 'false'}
+					aria-disabled={isInert || undefined}
 					style={selectStyles}
 					onClick={onClick}
 				>
@@ -139,11 +156,29 @@ export const TreeItem: FC<TreeItemProps> = memo((props) => {
 									className="flex-shrink-0"
 								/>
 							)}
-							{getIcon(entity)}
-							<span className="h-full font-medium text-[0.875rem] truncate">
+							<span
+								className={cn('flex flex-shrink-0', isPlanned && 'opacity-50')}
+							>
+								{getIcon(entity)}
+							</span>
+							<span
+								className={cn(
+									'h-full text-[0.875rem] truncate',
+									isPlanned ? 'font-normal' : 'font-medium'
+								)}
+							>
 								{label}
 							</span>
 							<div className="flex items-center flex-shrink-0">
+								{isPlanned && isTest && iterations && iterations > 1 ? (
+									<span
+										className="ml-1 text-[0.75rem] tabular-nums text-text-menu"
+										data-testid="log-tree-item-iterations"
+										aria-label={`${iterations} iterations`}
+									>
+										× {iterations}
+									</span>
+								) : null}
 								{hasError && (
 									<Icon
 										name="InformationCircleExclamationMark"

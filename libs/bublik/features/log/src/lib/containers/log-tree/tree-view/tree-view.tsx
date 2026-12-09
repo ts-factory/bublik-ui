@@ -59,7 +59,9 @@ const getNodeData = (
 			nestingLevel: nestingLevel,
 			isOpenByDefault: nestingLevel === 0, // Mandatory // Root is open by default,
 			skipped: node.skipped,
-			running: node.running
+			running: node.running,
+			planned: node.planned,
+			iterations: node.iterations
 		},
 		// Meta
 		nestingLevel: nestingLevel,
@@ -394,8 +396,10 @@ export const TreeView: FC<TreeViewProps> = forwardRef<
 			});
 		}
 
+		// What the run has yet to run has no log to show.
 		if (
 			tree[currentScrollId.current].entity !== 'suite' &&
+			!tree[currentScrollId.current].planned &&
 			focusId !== currentScrollId.current
 		) {
 			setFocusId(currentScrollId.current);

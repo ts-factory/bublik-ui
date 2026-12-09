@@ -1,6 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* SPDX-FileCopyrightText: 2021-2023 OKTET Labs Ltd. */
-import { useGetRunTableByRunIdQuery } from '@/services/bublik-api';
+import { useMemo } from 'react';
+
+import {
+	useGetRunTableByRunIdQuery,
+	withoutPlannedRunNodes
+} from '@/services/bublik-api';
 
 export interface UseRunDiffStateConfig {
 	leftRunId: string;
@@ -21,9 +26,20 @@ export const useRunDiffState = (config: UseRunDiffStateConfig) => {
 		error: rightError
 	} = useGetRunTableByRunIdQuery({ runId: rightRunId });
 
+	// Matched by test and exec seqno, which what a run still going has yet to
+	// run does not have.
+	const leftResults = useMemo(
+		() => leftData?.results?.map(withoutPlannedRunNodes),
+		[leftData]
+	);
+	const rightResults = useMemo(
+		() => rightData?.results?.map(withoutPlannedRunNodes),
+		[rightData]
+	);
+
 	return {
-		leftData: leftData?.results,
-		rightData: rightData?.results,
+		leftData: leftResults,
+		rightData: rightResults,
 		isLoading: isLeftLoading || isRightLoading,
 		error: leftError || rightError
 	};

@@ -32,6 +32,8 @@ function RunningRowsProvider(
 
 		return (row) => {
 			if (!row || !('result_id' in row)) return false;
+			// A test yet to run may have the name of the one running.
+			if (row.planned) return false;
 
 			if (row.type !== NodeEntity.Test) return ids.has(String(row.result_id));
 

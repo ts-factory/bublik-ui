@@ -35,7 +35,10 @@ import { getMinutes, prepareForSend } from '../utils';
 import { transformRunTable } from '../transform';
 import { API_REDUCER_PATH } from '../constants';
 import { BublikBaseQueryFn, withApiV2 } from '../config';
-import { prepareResultRows } from './live-log-endpoints';
+import {
+	prepareResultRows,
+	withoutPlannedRunNodes
+} from './live-log-endpoints';
 import { z } from 'zod';
 
 export interface ResultsAndVerdictsForIteration {
@@ -533,7 +536,12 @@ export const runEndpoints = {
 
 							return data
 								? {
-										entry: [Number(runId.runId), data] as [number, RunData],
+										// Runs are merged by test and exec seqno, which what a
+										// run still going has yet to run does not have.
+										entry: [
+											Number(runId.runId),
+											withoutPlannedRunNodes(data as RunData)
+										] as [number, RunData],
 										defaultColumns: parsed.default_columns
 								  }
 								: null;
@@ -599,7 +607,11 @@ export const runEndpoints = {
 							return parsed?.results
 								? {
 										runId: Number(runId),
-										results: [parsed.results],
+										// Compared by test and exec seqno, which what a run
+										// still going has yet to run does not have.
+										results: [
+											withoutPlannedRunNodes(parsed.results as RunData)
+										],
 										defaultColumns: parsed.default_columns
 								  }
 								: null;
