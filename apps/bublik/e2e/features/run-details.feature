@@ -29,13 +29,14 @@ Feature: Run details
     When I expand the first collapsed package of the tree
     Then more rows are shown than before
 
-  # The project's default columns rarely list Objective and Notes. They still
-  # sit next to the tree rather than trailing the hidden total columns.
+  # The project's default columns rarely list Duration, Objective and Notes.
+  # They still sit next to the tree rather than trailing the hidden total
+  # columns.
   @run
-  Scenario: Objective and Notes lead the Columns menu by default
+  Scenario: Duration, Objective and Notes lead the Columns menu by default
     Given I open an imported run's page without a saved column order
     When I open the Columns menu
-    Then Objective and Notes are listed first
+    Then Duration, Objective and Notes are listed first
 
   # Nor do they list the totals, which still lead the columns they total
   # instead of trailing the menu and the table header.

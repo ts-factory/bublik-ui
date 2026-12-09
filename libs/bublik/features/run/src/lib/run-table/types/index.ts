@@ -26,6 +26,7 @@ export const enum ColumnId {
 	SkippedExpected = 'SKIPPED_EXPECTED',
 	SkippedUnexpected = 'SKIPPED_UNEXPECTED',
 	Abnormal = 'ABNORMAL',
+	Duration = 'DURATION',
 	Objective = 'Objective',
 	Comments = 'Notes'
 }

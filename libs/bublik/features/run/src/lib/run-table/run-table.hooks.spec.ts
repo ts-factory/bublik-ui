@@ -7,7 +7,11 @@ import {
 	decodeCompressedOrJsonState,
 	encodeCompressedState
 } from '@/bublik/features/sidebar';
-import { hasPersistedRunTableState } from './run-table.hooks';
+import {
+	hasPersistedRunTableState,
+	withLaterColumnDefaults
+} from './run-table.hooks';
+import { ColumnId } from './types';
 
 describe('hasPersistedRunTableState', () => {
 	it('returns true when run table params exist', () => {
@@ -26,6 +30,25 @@ describe('hasPersistedRunTableState', () => {
 	it('returns false when run table params are missing', () => {
 		expect(hasPersistedRunTableState('')).toBe(false);
 		expect(hasPersistedRunTableState('?foo=bar')).toBe(false);
+	});
+});
+
+describe('withLaterColumnDefaults', () => {
+	it('hides a column added after the visibility was saved', () => {
+		expect(
+			withLaterColumnDefaults(
+				{ [ColumnId.Objective]: false },
+				{ [ColumnId.Duration]: false }
+			)
+		).toEqual({ [ColumnId.Objective]: false, [ColumnId.Duration]: false });
+	});
+
+	it('keeps a saved choice for that column', () => {
+		const saved = { [ColumnId.Duration]: true };
+
+		expect(withLaterColumnDefaults(saved, { [ColumnId.Duration]: false })).toBe(
+			saved
+		);
 	});
 });
 

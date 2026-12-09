@@ -153,6 +153,7 @@ export function mergeRuns(runs: Array<[number, RunData]>): Array<MergedRun> {
 			startExecSeqno: node.exec_seqno
 		}));
 		mergedNode.stats = mergeStats(nodes.map((node) => node.stats));
+		mergedNode.duration = mergeDurations(nodes.map((node) => node.duration));
 
 		const allChildren = nodes.map((node) => node.children).flat();
 		const groupedChildrenById = groupBy(
@@ -168,6 +169,30 @@ export function mergeRuns(runs: Array<[number, RunData]>): Array<MergedRun> {
 
 		function mergeIds(ids: number[]): number[] {
 			return [...new Set(ids)];
+		}
+
+		/**
+		 * Summed like the stats. Null while any of the nodes is unfinished,
+		 * absent when the server predates the field.
+		 */
+		function mergeDurations(
+			durations: RunData['duration'][]
+		): RunData['duration'] {
+			if (durations.every((duration) => duration === undefined)) {
+				return undefined;
+			}
+
+			const seconds = durations.map((duration) =>
+				duration === null ||
+				duration === undefined ||
+				String(duration).trim() === ''
+					? Number.NaN
+					: Number(duration)
+			);
+
+			return seconds.every(Number.isFinite)
+				? seconds.reduce((total, value) => total + value, 0)
+				: null;
 		}
 
 		function mergeStats(stats: RunStats[]): RunStats {

@@ -46,7 +46,8 @@ export const RunStatsColumnSchema = z.enum([
 	'objective',
 	'total',
 	'total_expected',
-	'total_unexpected'
+	'total_unexpected',
+	'duration'
 ]);
 
 export type RunStatsColumn = z.infer<typeof RunStatsColumnSchema>;
@@ -138,6 +139,12 @@ export type RunData = {
 	type: NodeEntity;
 	test_name: string;
 	period: string;
+	/**
+	 * Seconds from the start of the first to the finish of the last iteration
+	 * of the node, e.g. "3003.437"; null while it is not finished.
+	 * Absent on servers that predate it.
+	 */
+	duration?: string | number | null;
 	path: string[];
 	stats: RunStats;
 	children: RunData[];
@@ -175,6 +182,7 @@ export const RunDataSchema = z.object({
 	type: NodeEntitySchema,
 	test_name: z.string(),
 	period: z.string(),
+	duration: z.union([z.string(), z.number()]).nullable().optional(),
 	path: z.array(z.string()),
 	stats: RunStatsSchema,
 	children: z.array(z.unknown()).transform((children) => children as RunData[]),

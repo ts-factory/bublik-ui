@@ -2,9 +2,9 @@
 /* SPDX-FileCopyrightText: 2024-2026 OKTET LTD */
 import { describe, expect, it } from 'vitest';
 
-import { RESULT_TYPE } from '@/shared/types';
+import { RESULT_TYPE, RunData } from '@/shared/types';
 
-import { toResultsFilterParam } from './run-endpoints';
+import { mergeRuns, toResultsFilterParam } from './run-endpoints';
 
 const EVERY_FILTERABLE_STATUS = [
 	RESULT_TYPE.Passed,
@@ -48,5 +48,54 @@ describe('toResultsFilterParam', () => {
 
 	it('sends no filter when nothing is asked for', () => {
 		expect(toResultsFilterParam([])).toBe('');
+	});
+});
+
+describe('mergeRuns', () => {
+	function root(duration: RunData['duration']): RunData {
+		return {
+			result_id: 1,
+			test_id: 1,
+			exec_seqno: 0,
+			parent_id: null,
+			duration,
+			children: [],
+			stats: {
+				abnormal: 0,
+				failed: 0,
+				passed: 0,
+				skipped: 0,
+				failed_unexpected: 0,
+				passed_unexpected: 0,
+				skipped_unexpected: 0
+			}
+		} as unknown as RunData;
+	}
+
+	it('sums the durations of the merged nodes', () => {
+		const [merged] = mergeRuns([
+			[1, root('10.5')],
+			[2, root(4)]
+		]);
+
+		expect(merged.duration).toBe(14.5);
+	});
+
+	it('has no duration while a merged node is unfinished', () => {
+		const [merged] = mergeRuns([
+			[1, root('10.5')],
+			[2, root(null)]
+		]);
+
+		expect(merged.duration).toBeNull();
+	});
+
+	it('leaves the duration out when the server does not send it', () => {
+		const [merged] = mergeRuns([
+			[1, root(undefined)],
+			[2, root(undefined)]
+		]);
+
+		expect(merged.duration).toBeUndefined();
 	});
 });

@@ -142,6 +142,27 @@ function hasStoredColumnVisibility(
 	}
 }
 
+/**
+ * Columns added after users could already save a column visibility. A saved
+ * state from before one has no key for it, which TanStack reads as visible, so
+ * the column takes its default visibility instead.
+ */
+const LATER_COLUMN_IDS: ColumnId[] = [ColumnId.Duration];
+
+export function withLaterColumnDefaults(
+	saved: VisibilityState,
+	defaults: VisibilityState
+): VisibilityState {
+	const missing = LATER_COLUMN_IDS.filter((columnId) => !(columnId in saved));
+
+	if (missing.length === 0) return saved;
+
+	return missing.reduce<VisibilityState>(
+		(acc, columnId) => ({ ...acc, [columnId]: defaults[columnId] ?? false }),
+		saved
+	);
+}
+
 function useColumnVisibility(
 	defaultColumns?: RunStatsColumn[],
 	projectId?: number
@@ -178,11 +199,19 @@ function useColumnVisibility(
 		columnVisibilityStorageKey,
 		localColumnVisibility
 	);
-	const columnVisibility = hasQueryColumnVisibility
+	const resolvedColumnVisibility = hasQueryColumnVisibility
 		? queryColumnVisibility
 		: hasLocalColumnVisibility
 		? localColumnVisibility
 		: defaultColumnVisibility;
+	const columnVisibility = useMemo(
+		() =>
+			withLaterColumnDefaults(
+				resolvedColumnVisibility,
+				defaultColumnVisibility
+			),
+		[resolvedColumnVisibility, defaultColumnVisibility]
+	);
 
 	const setColumnVisibility = (
 		state: Updater<VisibilityState> | VisibilityState

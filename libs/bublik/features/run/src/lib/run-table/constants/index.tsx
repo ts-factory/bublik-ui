@@ -75,7 +75,8 @@ export const DEFAULT_COLUMN_VISIBILITY: VisibilityState = {
 	[ColumnId.ExpectedTotal]: false,
 	[ColumnId.UnexpectedTotal]: false,
 	[ColumnId.Objective]: true,
-	[ColumnId.Comments]: false
+	[ColumnId.Comments]: false,
+	[ColumnId.Duration]: false
 };
 
 const RUN_STATS_COLUMN_ID_MAP: Record<RunStatsColumn, ColumnId> = {
@@ -91,7 +92,8 @@ const RUN_STATS_COLUMN_ID_MAP: Record<RunStatsColumn, ColumnId> = {
 	objective: ColumnId.Objective,
 	total: ColumnId.Total,
 	total_expected: ColumnId.ExpectedTotal,
-	total_unexpected: ColumnId.UnexpectedTotal
+	total_unexpected: ColumnId.UnexpectedTotal,
+	duration: ColumnId.Duration
 };
 
 /** In table order: each total leads the columns it totals. */
@@ -107,12 +109,17 @@ const CONFIGURABLE_COLUMN_IDS = [
 	ColumnId.SkippedExpected,
 	ColumnId.SkippedUnexpected,
 	ColumnId.Abnormal,
+	ColumnId.Duration,
 	ColumnId.Objective,
 	ColumnId.Comments
 ];
 
 /** Placed right after the tree unless the project config positions them. */
-const LEADING_COLUMN_IDS = [ColumnId.Objective, ColumnId.Comments];
+const LEADING_COLUMN_IDS = [
+	ColumnId.Duration,
+	ColumnId.Objective,
+	ColumnId.Comments
+];
 
 export const DEFAULT_COLUMN_ORDER = [
 	ColumnId.Tree,
@@ -340,5 +347,6 @@ export const COLUMN_GROUPS: ColumnGroup[] = [
 		columns: [ColumnId.SkippedExpected, ColumnId.SkippedUnexpected],
 		className: 'bg-gray-50'
 	},
-	{ id: 'Abnormal', label: '', columns: [ColumnId.Abnormal] }
+	{ id: 'Abnormal', label: '', columns: [ColumnId.Abnormal] },
+	{ id: 'Duration', label: '', columns: [ColumnId.Duration] }
 ];

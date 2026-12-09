@@ -31,7 +31,8 @@ describe('run table column defaults', () => {
 			[ColumnId.SkippedUnexpected]: false,
 			[ColumnId.Abnormal]: false,
 			[ColumnId.Objective]: false,
-			[ColumnId.Comments]: false
+			[ColumnId.Comments]: false,
+			[ColumnId.Duration]: false
 		});
 	});
 
@@ -50,6 +51,7 @@ describe('run table column defaults', () => {
 	it('places unlisted columns beside their group, else at the end', () => {
 		expect(createDefaultColumnOrder(['failed', 'passed', 'run'])).toEqual([
 			ColumnId.Tree,
+			ColumnId.Duration,
 			ColumnId.Objective,
 			ColumnId.Comments,
 			ColumnId.ExpectedTotal,
@@ -71,6 +73,7 @@ describe('run table column defaults', () => {
 			createDefaultColumnOrder(['run', 'passed_unexpected', 'abnormal'])
 		).toEqual([
 			ColumnId.Tree,
+			ColumnId.Duration,
 			ColumnId.Objective,
 			ColumnId.Comments,
 			ColumnId.Total,
@@ -90,6 +93,7 @@ describe('run table column defaults', () => {
 	it('leads each group with its total in the static default', () => {
 		expect(DEFAULT_COLUMN_ORDER).toEqual([
 			ColumnId.Tree,
+			ColumnId.Duration,
 			ColumnId.Objective,
 			ColumnId.Comments,
 			ColumnId.Total,
@@ -120,6 +124,7 @@ describe('run table column defaults', () => {
 			])
 		).toEqual([
 			ColumnId.Tree,
+			ColumnId.Duration,
 			ColumnId.Objective,
 			ColumnId.Comments,
 			ColumnId.Total,
@@ -138,9 +143,10 @@ describe('run table column defaults', () => {
 
 	it('keeps the configured position of Objective and Notes', () => {
 		expect(
-			createDefaultColumnOrder(['run', 'objective', 'comments']).slice(0, 5)
+			createDefaultColumnOrder(['run', 'objective', 'comments']).slice(0, 6)
 		).toEqual([
 			ColumnId.Tree,
+			ColumnId.Duration,
 			ColumnId.Total,
 			ColumnId.Run,
 			ColumnId.Objective,
@@ -149,8 +155,9 @@ describe('run table column defaults', () => {
 	});
 
 	it('leads with only the unlisted one of Objective and Notes', () => {
-		expect(createDefaultColumnOrder(['run', 'objective']).slice(0, 5)).toEqual([
+		expect(createDefaultColumnOrder(['run', 'objective']).slice(0, 6)).toEqual([
 			ColumnId.Tree,
+			ColumnId.Duration,
 			ColumnId.Comments,
 			ColumnId.Total,
 			ColumnId.Run,
@@ -158,11 +165,40 @@ describe('run table column defaults', () => {
 		]);
 	});
 
+	it('hides Duration unless the API default columns list it', () => {
+		expect(DEFAULT_COLUMN_VISIBILITY[ColumnId.Duration]).toBe(false);
+		expect(createDefaultColumnVisibility(['run'])[ColumnId.Duration]).toBe(
+			false
+		);
+		expect(
+			createDefaultColumnVisibility(['run', 'duration'])[ColumnId.Duration]
+		).toBe(true);
+	});
+
+	it('leads with Duration right after the test name', () => {
+		expect(createDefaultColumnOrder(['run']).slice(0, 2)).toEqual([
+			ColumnId.Tree,
+			ColumnId.Duration
+		]);
+	});
+
+	it('keeps the configured position of Duration', () => {
+		expect(createDefaultColumnOrder(['run', 'duration']).slice(0, 6)).toEqual([
+			ColumnId.Tree,
+			ColumnId.Objective,
+			ColumnId.Comments,
+			ColumnId.Total,
+			ColumnId.Run,
+			ColumnId.Duration
+		]);
+	});
+
 	it('deduplicates repeated API default columns', () => {
 		expect(
-			createDefaultColumnOrder(['run', 'passed', 'run']).slice(0, 7)
+			createDefaultColumnOrder(['run', 'passed', 'run']).slice(0, 8)
 		).toEqual([
 			ColumnId.Tree,
+			ColumnId.Duration,
 			ColumnId.Objective,
 			ColumnId.Comments,
 			ColumnId.Total,
@@ -184,6 +220,7 @@ describe('reconcileColumnOrder', () => {
 	it('preserves a valid saved order', () => {
 		const saved = [
 			ColumnId.Tree,
+			ColumnId.Duration,
 			ColumnId.Comments,
 			ColumnId.Objective,
 			ColumnId.Total,

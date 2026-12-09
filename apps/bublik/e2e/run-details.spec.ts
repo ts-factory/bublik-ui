@@ -276,7 +276,7 @@ test.describe('Run Details Page', () => {
 
 	// eslint-disable-next-line playwright/expect-expect
 	test(
-		'Objective and Notes lead the Columns menu by default',
+		'Duration, Objective and Notes lead the Columns menu by default',
 		{ tag: ['@run'] },
 		async ({ page }) => {
 			const runPage = new RunPage(page);
@@ -292,8 +292,8 @@ test.describe('Run Details Page', () => {
 				}
 			);
 			await when('I open the Columns menu', () => runPage.openColumnsMenu());
-			await then('Objective and Notes are listed first', () =>
-				runPage.expectColumnsMenuToLeadWith(['Objective', 'Notes'])
+			await then('Duration, Objective and Notes are listed first', () =>
+				runPage.expectColumnsMenuToLeadWith(['DURATION', 'Objective', 'Notes'])
 			);
 		}
 	);

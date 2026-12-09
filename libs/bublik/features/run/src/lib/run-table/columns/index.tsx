@@ -17,6 +17,7 @@ import {
 import { getTreeNode } from '@/bublik/run-utils';
 
 import { badgeColumns } from './badge-columns';
+import { durationColumn } from './duration-column';
 import { TestComments } from '../components/test-comments';
 import { ColumnId } from '../types';
 import {
@@ -166,7 +167,8 @@ function getColumns({
 			enableSorting: false,
 			meta: { className: 'text-right w-px px-0' }
 		}),
-		...badgeColumns
+		...badgeColumns,
+		durationColumn
 	] as ColumnDef<RunData | MergedRun>[];
 	const columnsById = new Map(
 		columns.map((column) => [column.id as ColumnId, column])
