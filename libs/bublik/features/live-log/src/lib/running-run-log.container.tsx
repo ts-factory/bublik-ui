@@ -83,6 +83,7 @@ function LiveLogContainer(props: LiveLogContainerProps) {
 			trimmed={tail.trimmed}
 			received={tail.received}
 			hasError={Boolean(tail.error)}
+			pace={tail.pace}
 			onRetry={tail.retry}
 		/>
 	);

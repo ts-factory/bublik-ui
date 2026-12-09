@@ -47,6 +47,22 @@ interface LiveTailState {
 	error: unknown;
 }
 
+/** When the tail is asked next and when it last brought rows. */
+interface LiveTailPace {
+	/** When the next request goes out, epoch ms; none while one is under way. */
+	nextAt: number | null;
+	/** How long the wait for that request is in all, ms. */
+	waitMs: number;
+	/** When rows last came, epoch ms; none before the first. */
+	lastRowsAt: number | null;
+}
+
+const initialLiveTailPace: LiveTailPace = {
+	nextAt: null,
+	waitMs: 0,
+	lastRowsAt: null
+};
+
 type LiveTailAction =
 	| { type: 'reset'; resultId: number | null }
 	| { type: 'answer'; answer: LiveTailResponse }
@@ -122,6 +138,47 @@ function keepIfSame(
 		after.error === before.error;
 
 	return same ? before : after;
+}
+
+/** How long ago, in the fewest words: "just now", "12 s ago", "3 min ago". */
+function agoLabel(ms: number): string {
+	const seconds = Math.floor(ms / 1000);
+
+	if (seconds < 5) return 'just now';
+	if (seconds < 60) return `${seconds} s ago`;
+	if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+
+	return `${Math.floor(seconds / 3600)} h ago`;
+}
+
+/**
+ * What the live view says about how fresh it is, next to the ring that shows
+ * the wait for the next request. Nothing once no request will follow.
+ */
+function paceLabel(
+	status: LiveTailStatus,
+	pace: LiveTailPace,
+	hasError: boolean,
+	now: number
+): string {
+	if (status === 'ended' || status === 'unavailable' || status === 'denied') {
+		return '';
+	}
+
+	if (hasError) {
+		if (pace.nextAt === null) return 'Update failed. Trying again';
+
+		const seconds = Math.max(1, Math.ceil((pace.nextAt - now) / 1000));
+
+		return `Update failed. Trying again in ${seconds} s`;
+	}
+
+	if (status === 'waiting') return 'Waiting for the next test';
+	if (pace.lastRowsAt === null) {
+		return status === 'starting' ? 'Reading the log' : 'No rows yet';
+	}
+
+	return `Last row ${agoLabel(Math.max(0, now - pace.lastRowsAt))}`;
 }
 
 function createLiveTailReducer(follow: boolean) {
@@ -249,12 +306,15 @@ function tailRetryDelayMs(error: unknown, failures: number): number {
 }
 
 export {
+	agoLabel,
 	appendRows,
 	createLiveTailReducer,
+	initialLiveTailPace,
 	initialLiveTailState,
 	LIVE_TAIL_MAX_BACKOFF_MS,
 	LIVE_VIEW_MAX_ROWS,
+	paceLabel,
 	shouldAskAgainAtOnce,
 	tailRetryDelayMs
 };
-export type { LiveTailAction, LiveTailState, LiveTailStatus };
+export type { LiveTailAction, LiveTailPace, LiveTailState, LiveTailStatus };
