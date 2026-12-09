@@ -5,11 +5,14 @@ import { describe, expect, test } from 'vitest';
 import type { LiveTailResponse, LiveTailRow } from '@/services/bublik-api';
 
 import {
+	agoLabel,
 	appendRows,
 	createLiveTailReducer,
+	initialLiveTailPace,
 	initialLiveTailState,
 	LIVE_TAIL_MAX_BACKOFF_MS,
 	LIVE_VIEW_MAX_ROWS,
+	paceLabel,
 	shouldAskAgainAtOnce,
 	tailRetryDelayMs
 } from './live-tail-state';
@@ -302,5 +305,73 @@ describe('after an error, the tail is asked again', () => {
 			LIVE_TAIL_MAX_BACKOFF_MS,
 			LIVE_TAIL_MAX_BACKOFF_MS
 		]);
+	});
+});
+
+describe('agoLabel', () => {
+	test('says "just now" for the first seconds', () => {
+		expect(agoLabel(0)).toBe('just now');
+		expect(agoLabel(4_999)).toBe('just now');
+	});
+
+	test('counts seconds, then minutes, then hours', () => {
+		expect(agoLabel(5_000)).toBe('5 s ago');
+		expect(agoLabel(59_999)).toBe('59 s ago');
+		expect(agoLabel(60_000)).toBe('1 min ago');
+		expect(agoLabel(3_599_000)).toBe('59 min ago');
+		expect(agoLabel(7_200_000)).toBe('2 h ago');
+	});
+});
+
+describe('paceLabel', () => {
+	const now = 1_000_000;
+
+	test('says when rows last came while the test runs', () => {
+		const pace = {
+			nextAt: now + 1_500,
+			waitMs: 2_000,
+			lastRowsAt: now - 12_000
+		};
+
+		expect(paceLabel('live', pace, false, now)).toBe('Last row 12 s ago');
+	});
+
+	test('says so before any row came', () => {
+		expect(paceLabel('starting', initialLiveTailPace, false, now)).toBe(
+			'Reading the log'
+		);
+		expect(paceLabel('live', initialLiveTailPace, false, now)).toBe(
+			'No rows yet'
+		);
+	});
+
+	test('says the next test is waited for', () => {
+		const pace = { nextAt: now + 500, waitMs: 2_000, lastRowsAt: now - 3_000 };
+
+		expect(paceLabel('waiting', pace, false, now)).toBe(
+			'Waiting for the next test'
+		);
+	});
+
+	test('counts down to the next try after an error', () => {
+		const pace = { nextAt: now + 7_200, waitMs: 8_000, lastRowsAt: now };
+
+		expect(paceLabel('live', pace, true, now)).toBe(
+			'Update failed. Trying again in 8 s'
+		);
+		expect(paceLabel('live', { ...pace, nextAt: now - 10 }, true, now)).toBe(
+			'Update failed. Trying again in 1 s'
+		);
+		expect(paceLabel('live', { ...pace, nextAt: null }, true, now)).toBe(
+			'Update failed. Trying again'
+		);
+	});
+
+	test('says nothing once no request will follow', () => {
+		const pace = { nextAt: null, waitMs: 0, lastRowsAt: now };
+
+		expect(paceLabel('ended', pace, false, now)).toBe('');
+		expect(paceLabel('unavailable', pace, false, now)).toBe('');
+		expect(paceLabel('denied', pace, true, now)).toBe('');
 	});
 });

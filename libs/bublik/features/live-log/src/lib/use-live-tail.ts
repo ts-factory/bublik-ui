@@ -18,8 +18,10 @@ import {
 
 import {
 	createLiveTailReducer,
+	initialLiveTailPace,
 	initialLiveTailState,
 	LiveTailAction,
+	LiveTailPace,
 	LiveTailState,
 	shouldAskAgainAtOnce,
 	tailRetryDelayMs
@@ -33,6 +35,8 @@ interface UseLiveTailOptions {
 }
 
 interface LiveTail extends LiveTailState {
+	/** When the tail is asked next and when it last brought rows. */
+	pace: LiveTailPace;
 	/** Starts over after the tail refused to be read. */
 	retry: () => void;
 }
@@ -53,6 +57,7 @@ function useLiveTail(options: UseLiveTailOptions): LiveTail {
 	const reducer = useMemo(() => createLiveTailReducer(follow), [follow]);
 	const [state, dispatch] = useReducer(reducer, resultId, initialLiveTailState);
 	const stateRef = useRef(state);
+	const [pace, setPace] = useState(initialLiveTailPace);
 	const [attempt, setAttempt] = useState(0);
 	const [trigger] = useLazyGetLiveTailQuery();
 	const retry = useCallback(() => setAttempt((count) => count + 1), []);
@@ -75,10 +80,25 @@ function useLiveTail(options: UseLiveTailOptions): LiveTail {
 			return after;
 		};
 
+		/** No request is waited for: one is under way, or none will follow. */
+		const noneNext = () =>
+			setPace((before) =>
+				before.nextAt === null ? before : { ...before, nextAt: null }
+			);
+
 		const schedule = (delay: number) => {
+			if (delay > 0) {
+				setPace((before) => ({
+					...before,
+					nextAt: Date.now() + delay,
+					waitMs: delay
+				}));
+			}
+
 			timer = setTimeout(() => {
 				if (document.hidden) {
 					waitingToBeShown = true;
+					noneNext();
 
 					return;
 				}
@@ -96,6 +116,7 @@ function useLiveTail(options: UseLiveTailOptions): LiveTail {
 
 		// Starts over whenever what is shown changes.
 		apply({ type: 'reset', resultId });
+		setPace(initialLiveTailPace);
 
 		const tick = async () => {
 			const before = stateRef.current;
@@ -103,6 +124,8 @@ function useLiveTail(options: UseLiveTailOptions): LiveTail {
 			if (before.status === 'ended' || before.status === 'unavailable') return;
 
 			let delay = LIVE_TAIL_POLL_MS;
+
+			noneNext();
 
 			try {
 				const answer = await trigger(
@@ -119,6 +142,16 @@ function useLiveTail(options: UseLiveTailOptions): LiveTail {
 				failures = 0;
 
 				const after = apply({ type: 'answer', answer });
+
+				if (after.resultId !== before.resultId) {
+					// Another test is shown: its rows have their own age.
+					setPace((pace) => ({
+						...pace,
+						lastRowsAt: after.received ? Date.now() : null
+					}));
+				} else if (after.received > before.received) {
+					setPace((pace) => ({ ...pace, lastRowsAt: Date.now() }));
+				}
 
 				if (after.status === 'ended') return;
 				if (shouldAskAgainAtOnce(before, after, answer)) {
@@ -157,7 +190,7 @@ function useLiveTail(options: UseLiveTailOptions): LiveTail {
 		};
 	}, [attempt, enabled, reducer, resultId, runId, trigger]);
 
-	return useMemo(() => ({ ...state, retry }), [state, retry]);
+	return useMemo(() => ({ ...state, retry, pace }), [state, retry, pace]);
 }
 
 export { useLiveTail };
