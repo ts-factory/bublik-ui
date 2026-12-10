@@ -64,7 +64,9 @@ export const bodyCellStyles = cva({
 			last: 'border-r rounded-tr-md',
 			middle: ''
 		},
-		align: { left: 'justify-start', right: 'justify-end' },
+		// Right-aligned columns hold numbers: tabular digits keep each digit
+		// in the same place, so a 1 lines up with the 8 above it.
+		align: { left: 'justify-start', right: 'justify-end tabular-nums' },
 		padded: { true: 'px-0.5', false: 'relative' },
 		/** Text cells may shrink below their content; numeric badges do not. */
 		shrinks: { true: 'min-w-0', false: '' },

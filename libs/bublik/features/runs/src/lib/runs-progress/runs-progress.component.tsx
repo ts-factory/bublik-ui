@@ -1462,8 +1462,8 @@ const RunHeaderCell = memo(function RunHeaderCell({
 							)}
 							title={`${column.label} — click to sort, Shift+click for multi-sort`}
 						>
-							<span className="truncate">{column.shortLabel}</span>
 							{column.icon}
+							<span className="truncate">{column.shortLabel}</span>
 							{own ? (
 								<span className="inline-flex shrink-0 items-center gap-0.5 text-primary">
 									<span>{own.desc ? '▼' : '▲'}</span>
@@ -1893,7 +1893,7 @@ const ResultColumnValue = memo(function ResultColumnValue({
 			onMouseLeave={() => setIsHovered(false)}
 			onClick={() => onPin(column.id)}
 			className={cn(
-				'group relative flex h-full min-w-0 cursor-pointer items-center justify-end gap-1 px-1.5',
+				'group relative flex h-full min-w-0 cursor-pointer items-center justify-end gap-1 px-1.5 tabular-nums',
 				!isLastColumn && 'border-r',
 				!isLastColumn &&
 					(highlightRightBorder
@@ -1921,7 +1921,9 @@ const ResultColumnValue = memo(function ResultColumnValue({
 			)}
 			{!hideValue && <TrendArrow delta={delta} />}
 			{hideValue ? null : value === 0 ? (
-				<span className="px-2 py-0.5 text-text-secondary">0</span>
+				<span className="border border-transparent px-2 py-0.5 text-[0.75rem] text-text-secondary">
+					0
+				</span>
 			) : (
 				<Badge variant={column.badgeVariant}>{value}</Badge>
 			)}

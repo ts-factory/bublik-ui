@@ -17,6 +17,7 @@ import {
 import {
 	createColorMap,
 	getColumnWidth,
+	isNumericColumn,
 	isRowError
 } from '../dashboard-table.component.utils';
 
@@ -49,7 +50,11 @@ export const createLegacyColumns = (
 			flexBasis: isNoteButton ? `max(2.5rem, ${name.length * 0.5}rem)` : '0%',
 			minWidth: 0,
 			paddingLeft: idx === 0 ? 4 : 1,
-			paddingRight: idx === 0 ? 4 : 1
+			paddingRight: idx === 0 ? 4 : 1,
+			// Tabular digits: counts with as many digits get badges as wide.
+			fontVariantNumeric: isNumericColumn(rows, key)
+				? 'tabular-nums'
+				: undefined
 		} satisfies CSSProperties;
 
 		const column: ColumnDef<DashboardData> = {

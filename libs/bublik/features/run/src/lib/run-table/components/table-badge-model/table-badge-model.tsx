@@ -260,6 +260,7 @@ function TableBadgeModel({
 					data-selected={isActive}
 					variant={variant}
 					isSelected={isActive}
+					className="tabular-nums"
 					onClick={handleClick}
 					onContextMenu={handleClick}
 				>
@@ -269,7 +270,8 @@ function TableBadgeModel({
 		);
 	}
 
-	if (!value) return <span className="pr-2.5">{0}</span>;
+	if (!value)
+		return <span className="border border-transparent px-2">{0}</span>;
 
 	return (
 		<Badge
@@ -277,6 +279,7 @@ function TableBadgeModel({
 			data-selected={isActive}
 			variant={variant}
 			isSelected={isActive}
+			className="tabular-nums"
 			onClick={handleClick}
 			onContextMenu={handleClick}
 		>
