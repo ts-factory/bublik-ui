@@ -193,7 +193,7 @@ function MoreRunsContent({ count }: { count: number }) {
 	return (
 		<>
 			<span className="tabular-nums">+{count}</span>
-			<Separator className="mx-1.5" orientation="vertical" />
+			<Separator className="mx-1.5 h-3.5" orientation="vertical" />
 			<Icon name="ArrowShortTop" size={18} className="rotate-180" />
 		</>
 	);
