@@ -27,6 +27,8 @@ import { LinkWithProject } from '@/bublik/features/projects';
 import { BublikEmptyState } from '@/bublik/features/ui-state';
 import { useDefaultLogMode } from '@/bublik/features/user-preferences';
 
+import { RunTabs } from './run-tabs.component';
+
 function useIsModeFull() {
 	const [isModeFull, setIsModeFull] = useQueryParam('isModeFull', BooleanParam);
 	return [isModeFull ?? false, setIsModeFull] as const;
@@ -117,34 +119,19 @@ function RunDetailsHeaderLabel() {
 	};
 
 	return (
-		<div className="flex items-center gap-4">
-			<span className="text-text-primary text-[0.75rem] font-semibold leading-[0.875rem]">
+		<div className="flex items-center gap-4 flex-1 min-w-0 mr-3">
+			<span className="text-text-primary text-[0.75rem] font-semibold leading-[0.875rem] shrink-0">
 				Runs
 			</span>
-			<div className="flex items-center gap-1">
-				{runIds.map((runId) => (
-					<ButtonTw
-						key={runId}
-						variant="secondary"
-						size="xss"
-						rounded="md"
-						state={selectedRunId === runId ? 'active' : 'default'}
-						asChild
-					>
-						<LinkWithProject
-							to={{
-								pathname: '/multiple',
-								search: getSearchParams(runId).toString()
-							}}
-							onClick={() => handleRunSelect(runId)}
-							replace
-						>
-							<Icon name="Paper" className="size-5 mr-1.5" />
-							<span>Run {runId}</span>
-						</LinkWithProject>
-					</ButtonTw>
-				))}
-			</div>
+			<RunTabs
+				runIds={runIds}
+				selectedRunId={selectedRunId}
+				linkTo={(runId) => ({
+					pathname: '/multiple',
+					search: getSearchParams(runId).toString()
+				})}
+				onSelect={handleRunSelect}
+			/>
 		</div>
 	);
 }
@@ -172,7 +159,7 @@ function RunHeaderDetails({ runId }: RunHeaderDetailsProps) {
 	};
 
 	return (
-		<div className="flex h-full gap-3">
+		<div className="flex h-full gap-3 shrink-0">
 			<RunReportConfigsContainer runId={runId} />
 			<LinkToSourceContainer runId={runId} />
 			<ButtonTw asChild variant="secondary" size="xss">
