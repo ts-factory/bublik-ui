@@ -16,9 +16,8 @@ export interface InfoContainerProps {
 
 function RunDetailsContainer(props: InfoContainerProps) {
 	const { runId, isFullMode } = props;
-	const { data, isLoading, isFetching, error } = useGetRunDetailsQuery(
-		props.runId
-	);
+	const { data, currentData, isLoading, isFetching, error } =
+		useGetRunDetailsQuery(props.runId);
 	const {
 		data: commentData,
 		isLoading: commentIsLoading,
@@ -57,7 +56,9 @@ function RunDetailsContainer(props: InfoContainerProps) {
 			specialCategories={data.special_categories}
 			status={data.status}
 			statusByNok={data.status_by_nok}
-			isFetching={isFetching || commentIsFetching}
+			// Not dimmed when the same run is fetched again (a run that is
+			// still going is, every half a minute)
+			isFetching={(isFetching && !currentData) || commentIsFetching}
 			runComment={commentData?.comment ?? ''}
 		/>
 	);

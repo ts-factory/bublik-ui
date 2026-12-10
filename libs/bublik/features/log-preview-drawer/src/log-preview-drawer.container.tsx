@@ -27,7 +27,8 @@ import { routes } from '@/router';
 import {
 	useGetLogJsonQuery,
 	useGetRunDetailsQuery,
-	useGetTreeByRunIdQuery
+	useGetTreeByRunIdQuery,
+	useLiveRunRefresh
 } from '@/services/bublik-api';
 import {
 	LogTableContextProvider,
@@ -235,10 +236,12 @@ interface LogPreviewProps {
 
 function LogPreview(props: LogPreviewProps) {
 	const { runId, resultId, page, onPageChange } = props;
-	const { data, error, isLoading, isFetching } = useGetLogJsonQuery({
-		id: resultId,
-		page: typeof page !== 'undefined' ? page.toString() : undefined
-	});
+	const { data, currentData, error, isLoading, isFetching } =
+		useGetLogJsonQuery({
+			id: resultId,
+			page: typeof page !== 'undefined' ? page.toString() : undefined
+		});
+	useLiveRunRefresh(runId);
 	const {
 		data: runDetails,
 		isLoading: runDetailsLoading,
@@ -249,7 +252,9 @@ function LogPreview(props: LogPreviewProps) {
 		return <SessionLoading />;
 	}
 
-	if (runDetails?.conclusion === RUN_STATUS.Running) {
+	// A run that is still going publishes its logs as it goes: only a log
+	// that is not there yet is replaced with a notice
+	if (runDetails?.conclusion === RUN_STATUS.Running && (error || !data)) {
 		return (
 			<div className="flex justify-center items-center w-full h-full">
 				<RunRunning />
@@ -269,7 +274,7 @@ function LogPreview(props: LogPreviewProps) {
 		<div
 			className={cn(
 				'overflow-auto flex-grow px-2 isolate',
-				isFetching && 'pointer-events-none opacity-40'
+				isFetching && !currentData && 'pointer-events-none opacity-40'
 			)}
 		>
 			<LogMetaContextProvider runDetails={runDetails}>

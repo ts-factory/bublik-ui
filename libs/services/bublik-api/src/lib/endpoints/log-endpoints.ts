@@ -395,7 +395,12 @@ export const logEndpoints = {
 				try {
 					const [blocksJson, artifactsAndVerdicts] = (await Promise.all([
 						fetchJson<RootBlock>(jsonUrl.data.url, api.signal),
-						baseQuery(withApiV2(`/results/${id}/artifacts_and_verdicts`))
+						// Not from the browser cache: a result of a run that is still
+						// going gets its verdicts and artifacts later
+						baseQuery({
+							url: withApiV2(`/results/${id}/artifacts_and_verdicts`),
+							cache: 'no-cache'
+						})
 					])) as [RootBlock, QueryReturnValue<ResultsAndVerdictsForIteration>];
 
 					if (artifactsAndVerdicts.error) {
