@@ -124,7 +124,7 @@ function RunTabs({ runIds, selectedRunId, linkTo, onSelect }: RunTabsProps) {
 						</ButtonTw>
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="start">
-						<DropdownMenuLabel>More runs</DropdownMenuLabel>
+						<DropdownMenuLabel>More Runs</DropdownMenuLabel>
 						<DropdownMenuSeparator />
 						{hidden.map((runId) => (
 							<DropdownMenuItem key={runId} asChild className="pl-2 gap-2">
