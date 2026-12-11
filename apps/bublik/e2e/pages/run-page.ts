@@ -226,6 +226,28 @@ class RunPage {
 	}
 
 	/**
+	 * The root is open, nothing under it is, and it has these rows in this
+	 * order, and none besides: the tests the suite runs itself and its
+	 * packages.
+	 */
+	async expectRowsUnderRoot(
+		nodes: Array<{ type: string; name: string }>
+	): Promise<void> {
+		const rows = () =>
+			this.rows().evaluateAll((rows) =>
+				rows.map((row) => ({
+					type: row.getAttribute('data-node-type'),
+					name: row.getAttribute('data-test-name')
+				}))
+			);
+
+		// The first row is the root itself.
+		await expect
+			.poll(async () => (await rows()).slice(1), { timeout: 30_000 })
+			.toEqual(nodes);
+	}
+
+	/**
 	 * The test rows that follow `packageRow`, up to the next package: the
 	 * tests of the package when it is open. Each test has one row.
 	 */

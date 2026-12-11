@@ -35,6 +35,37 @@ function comparableRunIds(): [number, number] {
 	return [importedRunId(pair.bundles[0]), importedRunId(pair.bundles[1])];
 }
 
+interface SuiteNode {
+	type: string;
+	name: string;
+	total: number;
+}
+
+/**
+ * What the suite of a run ran itself, in the run's order: its own tests and
+ * its packages, each with the number of its results.
+ */
+async function suiteNodes(page: Page, runId: number): Promise<SuiteNode[]> {
+	const response = await page.request.get(`/api/v2/runs/${runId}/stats/`);
+	expect(response.ok()).toBeTruthy();
+
+	const { results } = (await response.json()) as {
+		results: {
+			children: Array<{
+				type: string;
+				test_name: string;
+				stats: Record<string, number>;
+			}>;
+		};
+	};
+
+	return results.children.map((child) => ({
+		type: child.type,
+		name: child.test_name,
+		total: Object.values(child.stats).reduce((sum, count) => sum + count, 0)
+	}));
+}
+
 test.describe('Compare Page', () => {
 	test('Comparing without a run selection explains what is missing', async ({
 		page
@@ -247,6 +278,72 @@ test.describe('Multiple Runs Page', () => {
 			});
 			await then('each of its tests has one row', () =>
 				runPage.expectNoRepeatedTestRowsAfter(sharedRow)
+			);
+		}
+	);
+
+	test(
+		"Runs of different parts of a suite merge the suite's own epilogue into one row",
+		{ tag: ['@runs'] },
+		async ({ page }) => {
+			const multiplePage = new RunMultiplePage(page);
+			const runPage = new RunPage(page);
+			const pair = requireCapability(
+				runPairOfDifferentParts(requireManifest()),
+				'Fixture manifest contains no run of a part of a suite next to a run of the whole of it (a +only() run).'
+			);
+			const runIds = [importedRunId(pair.whole), importedRunId(pair.part)];
+			const whole = await suiteNodes(page, runIds[0]);
+			const part = await suiteNodes(page, runIds[1]);
+
+			await given(
+				'a run of a whole suite and a run of a part of it, both ending with a test of the suite itself',
+				() => {
+					expect(
+						whole.at(-1)?.type,
+						'The suite of the fixture ends with a test of its own (an epilogue).'
+					).toBe('test');
+					expect(part.at(-1)).toMatchObject({
+						type: 'test',
+						name: whole.at(-1)?.name
+					});
+					// It comes after fewer packages in the run of a part.
+					expect(part.length).toBeLessThan(whole.length);
+				}
+			);
+			await when('I open the multiple page for both runs', async () => {
+				await multiplePage.goto(runIds);
+				await multiplePage.expectLoaded();
+			});
+			await then(
+				'the suite has the rows of the run of the whole of it, in its order',
+				() =>
+					runPage.expectRowsUnderRoot(
+						whole.map(({ type, name }) => ({ type, name }))
+					)
+			);
+			await and(
+				"the row of each of the suite's own tests counts the results of both runs",
+				async () => {
+					const ownTests = whole.filter((node) => node.type === 'test');
+					const firstRow = runPage.testNodeRow(ownTests[0].name);
+
+					// The Columns menu toggles: a project that shows Total by
+					// default would have it hidden here.
+					if ((await runPage.countBadge(firstRow, 'TOTAL').count()) === 0) {
+						await runPage.showColumn('Total');
+					}
+
+					for (const ownTest of ownTests) {
+						const inPart = part.find(
+							(node) => node.type === 'test' && node.name === ownTest.name
+						);
+
+						await expect(
+							runPage.countBadge(runPage.testNodeRow(ownTest.name), 'TOTAL')
+						).toHaveText(String(ownTest.total + (inPart?.total ?? 0)));
+					}
+				}
 			);
 		}
 	);

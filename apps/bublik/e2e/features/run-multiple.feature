@@ -43,6 +43,18 @@ Feature: Multiple runs
     When I open that package
     Then each of its tests has one row
 
+  # The tests a suite runs itself are at another place of a run of a part of
+  # it too: the epilogue comes after fewer tests than in a run of the whole
+  # suite. The prologue, always first, was one row whatever the rows were
+  # merged by, while the epilogue got a row for each run.
+
+  @runs
+  Scenario: Runs of different parts of a suite merge the suite's own epilogue into one row
+    Given a run of a whole suite and a run of a part of it, both ending with a test of the suite itself
+    When I open the multiple page for both runs
+    Then the suite has the rows of the run of the whole of it, in its order
+    And the row of each of the suite's own tests counts the results of both runs
+
   ####################################################################
   # Classifying across the merged runs
   ####################################################################
