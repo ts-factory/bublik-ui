@@ -118,6 +118,72 @@ function runPairOnSameDate(manifest: E2EManifest): {
 	return null;
 }
 
+interface RunPairOfDifferentParts {
+	whole: Bundle;
+	part: Bundle;
+	/** The top-level packages `whole` ran, in run order. */
+	packages: string[];
+	/**
+	 * A package both ran, after one that `part` left out: the two runs ran it
+	 * at different places of their order.
+	 */
+	shared: { name: string; total: number };
+}
+
+/**
+ * Two runs of one suite, one of which ran only some of the packages the other
+ * ran (a `+only()` run of the fixture plan).
+ */
+function runPairOfDifferentParts(
+	manifest: E2EManifest
+): RunPairOfDifferentParts | null {
+	const packagesOf = (bundle: Bundle) =>
+		(bundle.expectedRuns[0]?.packages ?? []).flatMap((item) =>
+			item.name ? [{ name: item.name, total: item.total }] : []
+		);
+	const imported = manifest.bundles.filter((bundle) => bundle.runId);
+
+	for (const part of imported) {
+		const partPackages = packagesOf(part);
+		if (!partPackages.length) continue;
+
+		for (const whole of imported) {
+			if (whole.project !== part.project || whole.fixture !== part.fixture) {
+				continue;
+			}
+
+			const wholePackages = packagesOf(whole);
+			const names = wholePackages.map((item) => item.name);
+			if (
+				wholePackages.length <= partPackages.length ||
+				!partPackages.every((item) => names.includes(item.name))
+			) {
+				continue;
+			}
+
+			const firstLeftOut = names.findIndex(
+				(name) => !partPackages.some((item) => item.name === name)
+			);
+			const shared = partPackages.find(
+				(item) => names.indexOf(item.name) > firstLeftOut
+			);
+			const sharedInWhole = wholePackages.find(
+				(item) => item.name === shared?.name
+			);
+			if (!shared || !sharedInWhole) continue;
+
+			return {
+				whole,
+				part,
+				packages: names,
+				shared: { name: shared.name, total: shared.total + sharedInWhole.total }
+			};
+		}
+	}
+
+	return null;
+}
+
 function runPairOnDifferentProjects(manifest: E2EManifest): {
 	date: string;
 	runs: [ProjectRun, ProjectRun];
@@ -1195,6 +1261,7 @@ export {
 	representativeRun,
 	requirementResultCase,
 	resultsOfRun,
+	runPairOfDifferentParts,
 	runPairOnDifferentProjects,
 	runPairOnSameDate,
 	runsBadgeDate,
@@ -1210,6 +1277,7 @@ export type {
 	LogPagesCase,
 	ProjectRun,
 	ResultTableCase,
+	RunPairOfDifferentParts,
 	RunTestResult,
 	SampleCase
 };

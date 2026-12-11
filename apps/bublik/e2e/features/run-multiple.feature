@@ -30,6 +30,19 @@ Feature: Multiple runs
     When I press Preview NOK
     Then the tests with unexpected results are listed
 
+  # A run of a part of a suite runs the same package at another place of its
+  # order than a run of the whole suite does. The rows are merged by test, not
+  # by that place, or the package and its tests would get a row for each run.
+
+  @runs
+  Scenario: Runs of different parts of a suite merge into one row for each package
+    Given a run of a whole suite and a run of a part of it from the fixture manifest
+    When I open the multiple page for both runs
+    Then each package of the suite has one row, in the order the suite runs them
+    And the row of a package both runs ran counts the results of both
+    When I open that package
+    Then each of its tests has one row
+
   ####################################################################
   # Classifying across the merged runs
   ####################################################################

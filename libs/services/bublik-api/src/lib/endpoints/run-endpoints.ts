@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* SPDX-FileCopyrightText: 2021-2023 OKTET Labs Ltd. */
-import { groupBy } from 'remeda';
 import { EndpointBuilder, QueryReturnValue } from '@reduxjs/toolkit/query';
 
 import {
@@ -122,7 +121,15 @@ export function buildResultsTableParams({
 }
 
 /**
- * Merges runs based on test_id and exec_seqno
+ * Merges the stats trees of runs into one.
+ *
+ * Nodes of different runs are one node when they are the same test under
+ * the same parent and the same one of its nodes there, counted in run
+ * order: a package's first `epilogue` merges with its first `epilogue` in
+ * every other run, its second with their second. The `exec_seqno` of a node
+ * does not tell: it counts everything the run ran before the node, so it
+ * differs between runs that ran different tests.
+ *
  * @param runs - Top most packages of runs that contain children
  * @returns Array of merged runs with **ONE** root node where stats are merged
  */
@@ -136,6 +143,9 @@ export function mergeRuns(runs: Array<[number, RunData]>): Array<MergedRun> {
 	function createMergedNode(nodes: RunData[]): MergedRun {
 		const mergedNode: MergedRun = {
 			...nodes[0],
+			// The lowest one: it differs between the nodes of one test under a
+			// parent, as their row IDs need.
+			exec_seqno: Math.min(...nodes.map((node) => node.exec_seqno)),
 			result_ids: [],
 			parent_ids: [],
 			result_selectors: [],
@@ -155,17 +165,72 @@ export function mergeRuns(runs: Array<[number, RunData]>): Array<MergedRun> {
 		mergedNode.stats = mergeStats(nodes.map((node) => node.stats));
 		mergedNode.duration = mergeDurations(nodes.map((node) => node.duration));
 
-		const allChildren = nodes.map((node) => node.children).flat();
-		const groupedChildrenById = groupBy(
-			allChildren,
-			(child) => `${child.test_id}:${child.exec_seqno}`
-		);
-
-		Object.entries(groupedChildrenById).forEach(([_, children]) => {
-			mergedNode.children.push(createMergedNode(children));
-		});
+		mergedNode.children = mergeChildren(nodes);
 
 		return mergedNode;
+
+		/**
+		 * The children of the nodes, those that are one node merged. They keep
+		 * the order of the first run; a child the runs before did not have
+		 * goes right before the next child of its run that they did have, or
+		 * last when there is none.
+		 */
+		function mergeChildren(parents: RunData[]): MergedRun[] {
+			const groups = new Map<string, RunData[]>();
+			let order: string[] = [];
+
+			for (const parent of parents) {
+				const keys = childKeys(parent.children);
+				/** The new children, by the child they go before; null is the end. */
+				const added = new Map<string | null, string[]>();
+				let next: string | null = null;
+
+				for (let index = keys.length - 1; index >= 0; index--) {
+					const key = keys[index];
+					const group = groups.get(key);
+
+					if (group) {
+						group.push(parent.children[index]);
+						next = key;
+						continue;
+					}
+
+					groups.set(key, [parent.children[index]]);
+					added.set(next, [key, ...(added.get(next) ?? [])]);
+				}
+
+				if (added.size) {
+					order = [
+						...order.flatMap((key) => [...(added.get(key) ?? []), key]),
+						...(added.get(null) ?? [])
+					];
+				}
+			}
+
+			return order.map((key) => createMergedNode(groups.get(key) ?? []));
+		}
+
+		/**
+		 * What each child merges by: its test and which of that test's nodes it
+		 * is. The nodes are counted by their execution numbers, not by their
+		 * place among the children: the server orders the children by start
+		 * time, which two of them can share.
+		 */
+		function childKeys(children: RunData[]): string[] {
+			const seen = new Map<number, number>();
+			const keys = new Map<RunData, string>();
+			const inRunOrder = [...children].sort(
+				(left, right) => left.exec_seqno - right.exec_seqno
+			);
+
+			for (const child of inRunOrder) {
+				const nth = seen.get(child.test_id) ?? 0;
+				seen.set(child.test_id, nth + 1);
+				keys.set(child, `${child.test_id}:${nth}`);
+			}
+
+			return children.map((child) => keys.get(child) ?? '');
+		}
 
 		function mergeIds(ids: number[]): number[] {
 			return [...new Set(ids)];

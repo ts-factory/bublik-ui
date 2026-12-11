@@ -203,6 +203,54 @@ class RunPage {
 		await this.page.getByRole('button', { name: /^(Expose|Hide)$/ }).click();
 	}
 
+	packageRow(packageName: string): Locator {
+		return this.page.locator(
+			`[data-testid="run-row"]:not([data-node-type="test"])[data-test-name="${packageName}"]`
+		);
+	}
+
+	/**
+	 * The root is open and has a row for each of these packages, in this
+	 * order, and none besides.
+	 */
+	async expectPackageRowsUnderRoot(packageNames: string[]): Promise<void> {
+		const names = () =>
+			this.packageRows().evaluateAll((rows) =>
+				rows.map((row) => row.getAttribute('data-test-name'))
+			);
+
+		// The first package row is the root itself.
+		await expect
+			.poll(async () => (await names()).slice(1), { timeout: 30_000 })
+			.toEqual(packageNames);
+	}
+
+	/**
+	 * The test rows that follow `packageRow`, up to the next package: the
+	 * tests of the package when it is open. Each test has one row.
+	 */
+	async expectNoRepeatedTestRowsAfter(packageRow: Locator): Promise<void> {
+		const testNames = () =>
+			packageRow.evaluate((row) => {
+				const names: Array<string | null> = [];
+				let next = row.nextElementSibling;
+
+				while (next?.getAttribute('data-node-type') === 'test') {
+					names.push(next.getAttribute('data-test-name'));
+					next = next.nextElementSibling;
+				}
+
+				return names;
+			});
+
+		await expect
+			.poll(async () => (await testNames()).length, { timeout: 30_000 })
+			.toBeGreaterThan(0);
+
+		const names = await testNames();
+		expect(names).toEqual([...new Set(names)]);
+	}
+
 	testRow(testName: string): Locator {
 		return this.page.locator(
 			`[data-testid="run-row"][data-test-name="${testName}"]`

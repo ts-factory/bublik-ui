@@ -131,9 +131,12 @@ export type RunStats = z.infer<typeof RunStatsSchema>;
 export type RunData = {
 	/** Test iteration result ID */
 	result_id: number;
-	/** Should be matched between run nodes */
+	/** The same in every run: nodes of different runs are matched by it. */
 	test_id: number;
-	/** Should be matched between run nodes */
+	/**
+	 * The node's number in the run's execution order. It counts everything
+	 * run before the node, so it differs between runs of different tests.
+	 */
 	exec_seqno: number;
 	parent_id: number | null;
 	type: NodeEntity;

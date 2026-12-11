@@ -21,6 +21,7 @@ import {
 	claimFailingResult,
 	claimFailingResultsInRuns,
 	representativeNokRun,
+	runPairOfDifferentParts,
 	runPairOnSameDate
 } from './support/sample-cases';
 import type { ClassifiableResult } from './support/sample-cases';
@@ -199,6 +200,54 @@ test.describe('Multiple Runs Page', () => {
 					});
 				}
 			});
+		}
+	);
+
+	test(
+		'Runs of different parts of a suite merge into one row for each package',
+		{ tag: ['@runs'] },
+		async ({ page }) => {
+			const multiplePage = new RunMultiplePage(page);
+			const runPage = new RunPage(page);
+			const pair = requireCapability(
+				runPairOfDifferentParts(requireManifest()),
+				'Fixture manifest contains no run of a part of a suite next to a run of the whole of it (a +only() run).'
+			);
+			const runIds = [importedRunId(pair.whole), importedRunId(pair.part)];
+			const sharedRow = runPage.packageRow(pair.shared.name);
+
+			await given(
+				'a run of a whole suite and a run of a part of it from the fixture manifest',
+				() => expect(runIds[0]).not.toBe(runIds[1])
+			);
+			await when('I open the multiple page for both runs', async () => {
+				await multiplePage.goto(runIds);
+				await multiplePage.expectLoaded();
+			});
+			await then(
+				'each package of the suite has one row, in the order the suite runs them',
+				() => runPage.expectPackageRowsUnderRoot(pair.packages)
+			);
+			await and(
+				'the row of a package both runs ran counts the results of both',
+				async () => {
+					// The Columns menu toggles: a project that shows Total by
+					// default would have it hidden here.
+					if ((await runPage.countBadge(sharedRow, 'TOTAL').count()) === 0) {
+						await runPage.showColumn('Total');
+					}
+					await expect(runPage.countBadge(sharedRow, 'TOTAL')).toHaveText(
+						String(pair.shared.total)
+					);
+				}
+			);
+			await when('I open that package', async () => {
+				await runPage.toggleTreeNode(sharedRow);
+				await expect(sharedRow).toHaveAttribute('data-expanded', 'true');
+			});
+			await then('each of its tests has one row', () =>
+				runPage.expectNoRepeatedTestRowsAfter(sharedRow)
+			);
 		}
 	);
 
