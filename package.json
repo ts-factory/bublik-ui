@@ -5,6 +5,7 @@
 	"scripts": {
 		"preinstall": "npx only-allow pnpm",
 		"release": "release-it",
+		"release:pack": "./tools/pack-release.sh",
 		"nx": "nx",
 		"start": "nx serve",
 		"build": "nx build --sourcemap=true",
