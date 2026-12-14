@@ -3,9 +3,14 @@
 import { expect, test as base } from '@playwright/test';
 
 import { releaseLeases } from './leases';
+import { keepPreferencesInBrowser } from './saved-preferences';
 import { freshStorageState, SHARED_STORAGE_STATE } from './session';
 
 const test = base.extend<{ resultLeases: void }>({
+	context: async ({ context }, provide) => {
+		await keepPreferencesInBrowser(context);
+		await provide(context);
+	},
 	storageState: async ({ playwright, baseURL, storageState }, provide) => {
 		if (storageState !== SHARED_STORAGE_STATE) {
 			await provide(storageState);

@@ -10,7 +10,9 @@ import { PreferenceSwitch } from './preference-controls.component';
 function DashboardPreferencesForm() {
 	const { userPreferences, setUserPreferences } = useUserPreferences();
 	const { control } = useForm({
-		defaultValues: userPreferences,
+		// Not `defaultValues`: the preferences can change under an open form,
+		// from another tab or once the server's copy is in
+		values: userPreferences,
 		resolver: zodResolver(UserPreferencesSchema)
 	});
 

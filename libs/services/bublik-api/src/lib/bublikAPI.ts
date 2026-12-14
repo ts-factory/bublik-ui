@@ -25,7 +25,8 @@ import {
 	projectEndpoints,
 	analyticsEndpoints,
 	chatEndpoints,
-	classificationEndpoints
+	classificationEndpoints,
+	userPreferencesEndpoints
 } from './endpoints';
 
 const baseQueryWithAuth = createBaseQueryWithAuth({
@@ -55,6 +56,7 @@ export const bublikAPI = createApi({
 	.injectEndpoints(measurementsEndpoints)
 	.injectEndpoints(importLogEventsEndpoint)
 	.injectEndpoints(authEndpoints)
+	.injectEndpoints(userPreferencesEndpoints)
 	.injectEndpoints(adminUsersEndpoints)
 	.injectEndpoints(accessTokenEndpoints)
 	.injectEndpoints(reportEndpoints)
@@ -119,6 +121,8 @@ export const {
 	useChangePasswordMutation,
 	useActivateEmailMutation,
 	useUpdateProfileInfoMutation,
+	useGetUserPreferencesQuery,
+	useUpdateUserPreferencesMutation,
 	// Admin
 	useAdminGetUsersQuery,
 	useAdminCreateUserMutation,
