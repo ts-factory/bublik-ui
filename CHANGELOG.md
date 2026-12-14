@@ -1,5 +1,39 @@
 
 
+## [2.21.0](https://github.com/ts-factory/bublik-ui/compare/v2.20.3...v2.21.0) (2026-12-14)
+
+
+### 🚀 New Feature
+
+* **dashboard:** make the grid layout permanent ([facf8bc](https://github.com/ts-factory/bublik-ui/commit/facf8bc79a422eb7744ae3950911398d65c6f1a6))
+* **run:** add a Duration column to the run stats table ([0c1e026](https://github.com/ts-factory/bublik-ui/commit/0c1e026f88f0895c68d6d394bc6a1ab38fdafdb2))
+* **run:** let preferences show durations as the session log does ([8c84ed4](https://github.com/ts-factory/bublik-ui/commit/8c84ed43069468ad481b95d3a1346cb7fea88352))
+* **runs:** show the run ID on each row and copy it on click ([fa9133e](https://github.com/ts-factory/bublik-ui/commit/fa9133ec8f3d93fda84f742d5b26902913d791c6))
+
+
+### 🐛 Bug Fix
+
+* **chat:** reopen the last thread from the sidebar Chat link ([91cb2d1](https://github.com/ts-factory/bublik-ui/commit/91cb2d1672b62b2fca117c2d5bddc410878303f8))
+* **measurements:** show undefined measurement values ([d76a5aa](https://github.com/ts-factory/bublik-ui/commit/d76a5aa22c4e1f26e70c30692f670f3c3ebe62da)), closes [ts-factory/bublik#433](https://github.com/ts-factory/bublik/issues/433)
+* **report:** fit table-only records to their table ([473cbe9](https://github.com/ts-factory/bublik-ui/commit/473cbe9822bcdd000cd189bf4a5814c0a1340a5a))
+* **run-multiple:** fold the run tabs that do not fit into a "+N" menu ([4f0f57a](https://github.com/ts-factory/bublik-ui/commit/4f0f57ad3278f5bbe55ed4af1a80b85861367ce9))
+* **run-multiple:** show the separator in the "+N" button ([65292e0](https://github.com/ts-factory/bublik-ui/commit/65292e0354224ce8a71bfefa2438a1ad17d40fb4))
+* **run-multiple:** title the "+N" menu "More Runs" ([3f15b3d](https://github.com/ts-factory/bublik-ui/commit/3f15b3d5764928c7f95ea1e59408a7b8aa2c0917))
+* **run:** draw a result row's baseline toggle over the pinned header ([ee0fc21](https://github.com/ts-factory/bublik-ui/commit/ee0fc2131943826cbf8223e92c2a667a23f9606f))
+* **run:** merge a test of several runs whatever its place in each run ([66cc873](https://github.com/ts-factory/bublik-ui/commit/66cc873dc826c5ded0e308e5954fc0ea0c965332))
+* **runs:** open the run comment over its chip, as the run page does ([42c058e](https://github.com/ts-factory/bublik-ui/commit/42c058ebf30ad4f23ee2edc6f6a3201361ce9bf0))
+* **ui:** give count badges tabular numbers on run, runs progress and dashboard ([190933b](https://github.com/ts-factory/bublik-ui/commit/190933baf0033015249c68439ef7f3675091409e))
+
+
+### 👷‍ Build System
+
+* **deps:** bump TanStack Table to 8.21 ([0edb251](https://github.com/ts-factory/bublik-ui/commit/0edb251930294c65a0a10d5c428c1b019ed9edf5))
+
+
+### ✅ Tests
+
+* **e2e:** cover merging a suite's own epilogue of several runs ([c5a5c48](https://github.com/ts-factory/bublik-ui/commit/c5a5c48a6faf7bd6def7b4b0d9d5a2960718d589))
+
 ### [2.20.3](https://github.com/ts-factory/bublik-ui/compare/v2.20.2...v2.20.3) (2026-12-01)
 
 
