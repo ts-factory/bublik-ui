@@ -241,9 +241,54 @@ describe('the tail', () => {
 			result: null,
 			complete: false,
 			more: false,
-			running_result: null
+			running_result: null,
+			header: null
 		});
 		expect(answer.rows).toHaveLength(1);
+	});
+
+	test('reads the header of the log sent with the first answer', () => {
+		const header = {
+			type: 'te-log-meta',
+			entity_model: {
+				id: '36',
+				name: 'compare_bufs',
+				entity: 'Test',
+				result: 'INCOMPLETE',
+				extended_properties: { tin: '27', hash: 'abc' }
+			},
+			meta: {
+				start: '21:48:51.084',
+				end: '',
+				duration: '',
+				parameters: [{ name: 'len', value: '1' }],
+				scenario: [{ depth: 1, text: 'Compare the buffers' }]
+			}
+		};
+		const answer = LiveTailResponseSchema.parse({ rows: [], header });
+
+		expect(answer.header).toEqual(header);
+	});
+
+	test('drops a header it cannot read and keeps the rows', () => {
+		const answer = LiveTailResponseSchema.parse({
+			rows: [
+				{
+					line_number: 1,
+					level: 'INFO',
+					entity_name: 'Tester',
+					user_name: 'Run',
+					timestamp: 1,
+					log_content: []
+				}
+			],
+			cursor: 'c1',
+			header: { type: 'te-log-meta', meta: 'not a header' }
+		});
+
+		expect(answer.header).toBeNull();
+		expect(answer.rows).toHaveLength(1);
+		expect(answer.cursor).toBe('c1');
 	});
 
 	test('keeps its cursor when a row is not one the UI knows', () => {

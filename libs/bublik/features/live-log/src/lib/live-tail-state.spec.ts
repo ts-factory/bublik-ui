@@ -3,6 +3,7 @@
 import { describe, expect, test } from 'vitest';
 
 import type { LiveTailResponse, LiveTailRow } from '@/services/bublik-api';
+import type { LogHeaderBlock } from '@/shared/types';
 
 import {
 	agoLabel,
@@ -36,7 +37,22 @@ function answer(partial: Partial<LiveTailResponse>): LiveTailResponse {
 		complete: false,
 		more: false,
 		running_result: null,
+		header: null,
 		...partial
+	};
+}
+
+function header(name: string): LogHeaderBlock {
+	return {
+		type: 'te-log-meta',
+		entity_model: {
+			id: '1',
+			name,
+			entity: 'Test',
+			result: 'INCOMPLETE',
+			extended_properties: {}
+		},
+		meta: { start: '10:00:00.000', end: '', duration: '' }
 	};
 }
 
@@ -144,6 +160,67 @@ describe('a view pinned to one test', () => {
 		expect(state.rows).toHaveLength(LIVE_VIEW_MAX_ROWS);
 		expect(state.trimmed).toBe(2);
 		expect(state.received).toBe(LIVE_VIEW_MAX_ROWS + 2);
+	});
+});
+
+describe('the header of the log', () => {
+	test('comes with the first answer and stays through the next ones', () => {
+		const reduce = createLiveTailReducer(false);
+		const first = header('first');
+		let state = reduce(initialLiveTailState(5), {
+			type: 'answer',
+			answer: answer({ cursor: 'a', result: 5, header: first })
+		});
+
+		expect(state.header).toBe(first);
+		expect(state.rows).toEqual([]);
+
+		state = reduce(state, {
+			type: 'answer',
+			answer: answer({ rows: [row(1)], cursor: 'b', result: 5 })
+		});
+
+		expect(state.header).toBe(first);
+	});
+
+	test('is that of the next test once the view carries on to it', () => {
+		const reduce = createLiveTailReducer(true);
+		let state = reduce(initialLiveTailState(null), {
+			type: 'answer',
+			answer: answer({
+				cursor: 'a',
+				result: 7,
+				running_result: 7,
+				header: header('first')
+			})
+		});
+
+		state = reduce(state, {
+			type: 'answer',
+			answer: answer({
+				cursor: 'b',
+				result: 7,
+				complete: true,
+				running_result: 8
+			})
+		});
+
+		expect(state.resultId).toBe(8);
+		expect(state.header).toBeNull();
+
+		const second = header('second');
+
+		state = reduce(state, {
+			type: 'answer',
+			answer: answer({
+				cursor: 'c',
+				result: 8,
+				running_result: 8,
+				header: second
+			})
+		});
+
+		expect(state.header).toBe(second);
 	});
 });
 

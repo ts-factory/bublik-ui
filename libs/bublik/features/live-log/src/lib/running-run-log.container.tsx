@@ -3,12 +3,16 @@
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
 import { retryAfterSeconds, useRunLiveState } from '@/services/bublik-api';
-import { NodeData } from '@/shared/types';
+import { NodeData, RunDetailsAPIResponse } from '@/shared/types';
 import { ButtonTw, Icon, RunningIndicator } from '@/shared/tailwind-ui';
 import { SessionLoading } from '@/bublik/features/session-log';
 import { BublikEmptyState } from '@/bublik/features/ui-state';
 
-import { LiveLogView, LiveRows } from './live-log-view.component';
+import {
+	LiveLogHeader,
+	LiveLogView,
+	LiveRows
+} from './live-log-view.component';
 import {
 	getLogTarget,
 	getRunningLogView,
@@ -65,11 +69,13 @@ interface LiveLogContainerProps {
 	runId: number | string;
 	/** The running test whose log is shown. */
 	resultId: number;
+	/** The run of the test: its start dates the times of the log's header. */
+	runDetails?: RunDetailsAPIResponse;
 	onTestEnded?: (resultId: number) => void;
 }
 
 function LiveLogContainer(props: LiveLogContainerProps) {
-	const { runId, resultId, onTestEnded } = props;
+	const { runId, resultId, runDetails, onTestEnded } = props;
 	const tail = useLiveTail({ runId, resultId });
 
 	useEffect(() => {
@@ -79,6 +85,8 @@ function LiveLogContainer(props: LiveLogContainerProps) {
 	return (
 		<LiveLogView
 			status={tail.status}
+			header={tail.header}
+			runDetails={runDetails}
 			rows={tail.rows}
 			trimmed={tail.trimmed}
 			received={tail.received}
@@ -93,6 +101,8 @@ interface PageBeingBuiltProps {
 	runId: number | string;
 	/** The result whose rows to show; none for the run's own page. */
 	resultId: number | null;
+	/** The run of the result: its start dates the times of the log's header. */
+	runDetails?: RunDetailsAPIResponse;
 	/** The error the page answered with; its Retry-After paces the retries. */
 	error: unknown;
 	onRetry: () => void;
@@ -137,13 +147,13 @@ function usePageRetries(error: unknown, onRetry: () => void) {
 }
 
 /**
- * A finished test's page is being built from the live log. Its rows are read
- * from the tail at once, as plain lines, and the page is asked for again when
- * the server said to; it replaces the rows when it is ready. When it cannot
- * be built, the reader can try again; the rows stay.
+ * A finished test's page is being built from the live log. Its header and
+ * rows are read from the tail at once, the rows as plain lines, and the page
+ * is asked for again when the server said to; it replaces them when it is
+ * ready. When it cannot be built, the reader can try again; the rows stay.
  */
 function PageBeingBuilt(props: PageBeingBuiltProps) {
-	const { runId, resultId, error, onRetry } = props;
+	const { runId, resultId, runDetails, error, onRetry } = props;
 	const tail = useLiveTail({ runId, resultId, enabled: resultId !== null });
 	const { gaveUp, tryAgain } = usePageRetries(error, onRetry);
 
@@ -177,6 +187,9 @@ function PageBeingBuilt(props: PageBeingBuiltProps) {
 					</>
 				)}
 			</div>
+			{resultId !== null && tail.header ? (
+				<LiveLogHeader header={tail.header} runDetails={runDetails} hasEnded />
+			) : null}
 			{resultId === null ? null : tail.rows.length ? (
 				<LiveRows rows={tail.rows} />
 			) : (
@@ -277,6 +290,7 @@ function RunningRunLog(props: RunningRunLogProps) {
 					key={state.tailResultId}
 					runId={runId}
 					resultId={state.tailResultId}
+					runDetails={state.details}
 					onTestEnded={state.markEnded}
 				/>
 			);
@@ -289,6 +303,7 @@ function RunningRunLog(props: RunningRunLogProps) {
 				<PageBeingBuilt
 					runId={runId}
 					resultId={resultId}
+					runDetails={state.details}
 					error={page.error}
 					onRetry={page.refetch}
 				/>
