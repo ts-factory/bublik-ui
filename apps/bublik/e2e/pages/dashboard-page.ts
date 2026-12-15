@@ -170,10 +170,50 @@ class DashboardPage {
 		await expect(this.row(runId)).toHaveCount(0);
 	}
 
+	emptyState(): Locator {
+		return this.page.getByRole('heading', { name: 'No data', exact: true });
+	}
+
 	async expectEmpty(): Promise<void> {
-		await expect(
-			this.page.getByRole('heading', { name: 'No data', exact: true })
-		).toBeVisible({ timeout: 30_000 });
+		await expect(this.emptyState()).toBeVisible({ timeout: 30_000 });
+	}
+
+	async expectNotEmpty(): Promise<void> {
+		await expect(this.emptyState()).toHaveCount(0);
+	}
+
+	async clickPreviousDay(): Promise<void> {
+		await this.page.getByRole('button', { name: 'Previous day' }).click();
+	}
+
+	/**
+	 * Holds the dashboard's answer for `date` back until `release()` is called.
+	 * `requested` settles once the page has asked for that day.
+	 */
+	async holdDayFetch(
+		date: string
+	): Promise<{ requested: Promise<void>; release: () => void }> {
+		let release!: () => void;
+		let markRequested!: () => void;
+		const released = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const requested = new Promise<void>((resolve) => {
+			markRequested = resolve;
+		});
+
+		await this.page.route(
+			(url) =>
+				/\/api\/v2\/dashboard\/?$/.test(url.pathname) &&
+				url.searchParams.get('date') === date,
+			async (route) => {
+				markRequested();
+				await released;
+				await route.continue();
+			}
+		);
+
+		return { requested, release };
 	}
 
 	async expectCellValue(

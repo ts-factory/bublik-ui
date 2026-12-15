@@ -99,6 +99,46 @@ test.describe('Dashboard', () => {
 	);
 
 	test(
+		'Switching to a day that is still loading does not report it empty',
+		{ tag: ['@dashboard'] },
+		async ({ page }) => {
+			const dashboard = new DashboardPage(page);
+			const { expectedRun, runId } = anyRun();
+			const runDay = expectedRun.dashboardDate;
+			let release = () => undefined as void;
+
+			await given('a run was imported for a day', () =>
+				expect(runDay).toBeTruthy()
+			);
+			await when('I open the dashboard three days after that day', () =>
+				dashboard.waitForDayFetch(() =>
+					dashboard.goto(shiftDate(runDay, 3), { mode: 'rows' })
+				)
+			);
+			await and(
+				"I step back to the run's day while its runs are still loading",
+				async () => {
+					const hold = await dashboard.holdDayFetch(runDay);
+					release = hold.release;
+
+					for (const offset of [2, 1, 0]) {
+						await dashboard.clickPreviousDay();
+						await dashboard.expectParams({ main: shiftDate(runDay, offset) });
+					}
+					await hold.requested;
+				}
+			);
+			await then('the dashboard does not show the "No data" empty state', () =>
+				dashboard.expectNotEmpty()
+			);
+			await and('the run appears once the day has loaded', async () => {
+				release();
+				await dashboard.expectRunIdVisible(runId);
+			});
+		}
+	);
+
+	test(
 		'NOK counter reports the number of unexpected results',
 		{ tag: ['@dashboard', '@needs-nok'] },
 		async ({ page }) => {
