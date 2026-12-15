@@ -7,6 +7,7 @@ import {
 	type LiveTailResponse,
 	type LiveTailRow
 } from '@/services/bublik-api';
+import type { LogHeaderBlock } from '@/shared/types';
 
 /** Rows the live view keeps; older ones are dropped from the top. */
 const LIVE_VIEW_MAX_ROWS = 5_000;
@@ -31,6 +32,8 @@ type LiveTailStatus =
 interface LiveTailState {
 	/** The result whose rows are shown. */
 	resultId: number | null;
+	/** The header of its log, as of its start; none until the tail sends it. */
+	header: LogHeaderBlock | null;
 	rows: LiveTailRow[];
 	/** Rows dropped from the top to keep the view small. */
 	trimmed: number;
@@ -78,6 +81,7 @@ type LiveTailAction =
 function initialLiveTailState(resultId: number | null): LiveTailState {
 	return {
 		resultId,
+		header: null,
 		rows: [],
 		trimmed: 0,
 		received: 0,
@@ -127,6 +131,7 @@ function keepIfSame(
 ): LiveTailState {
 	const same =
 		after.resultId === before.resultId &&
+		after.header === before.header &&
 		after.rows === before.rows &&
 		after.trimmed === before.trimmed &&
 		after.received === before.received &&
@@ -205,8 +210,15 @@ function createLiveTailReducer(follow: boolean) {
 		}
 
 		const base = isNextTest
-			? { rows: [], trimmed: 0, received: 0, previousResultId: state.resultId }
+			? {
+					header: null,
+					rows: [],
+					trimmed: 0,
+					received: 0,
+					previousResultId: state.resultId
+			  }
 			: {
+					header: state.header,
 					rows: state.rows,
 					trimmed: state.trimmed,
 					received: state.received,
@@ -217,6 +229,8 @@ function createLiveTailReducer(follow: boolean) {
 			...state,
 			...base,
 			resultId: answered,
+			// Sent once, with the first answer for the result.
+			header: answer.header ?? base.header,
 			rows,
 			trimmed: base.trimmed + dropped,
 			received: base.received + added,
@@ -241,6 +255,7 @@ function createLiveTailReducer(follow: boolean) {
 		return carryOn
 			? {
 					...next,
+					header: null,
 					rows: [],
 					trimmed: 0,
 					received: 0,

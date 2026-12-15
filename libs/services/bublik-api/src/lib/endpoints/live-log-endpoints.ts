@@ -15,12 +15,14 @@
  * - what the run has yet to run, from its execution plan: `planned` nodes of
  *   the tree and of the run stats, with ids below zero and nothing behind
  *   them, `iterations` on a planned tree test and `planned_tests` on stats;
- * - the tail endpoint, its arguments and its answer.
+ * - the tail endpoint, its arguments and its answer, which brings the header
+ *   of a test's log with its first rows.
  */
 import { z } from 'zod';
 import { EndpointBuilder, FetchBaseQueryMeta } from '@reduxjs/toolkit/query';
 
 import {
+	LogHeaderBlockSchema,
 	LogTableDataBaseSchema,
 	NodeData,
 	NodeEntity,
@@ -184,7 +186,15 @@ const LiveTailResponseSchema = z.object({
 	/** More rows are already there past `limit`: ask again at once. */
 	more: z.boolean().optional().default(false),
 	/** The test running now, or null. */
-	running_result: z.number().nullable().optional().default(null)
+	running_result: z.number().nullable().optional().default(null),
+	/**
+	 * The header of the result's log page, as of its start: what the test is,
+	 * its parameters and scenario, with no end, duration, verdicts or
+	 * artifacts yet. Sent with the first answer for a result, when no cursor
+	 * of it was passed. One the UI cannot read is dropped: the rows matter
+	 * more.
+	 */
+	header: LogHeaderBlockSchema.nullable().optional().default(null).catch(null)
 });
 
 type LiveTailCursor = z.infer<typeof LiveTailCursorSchema>;
