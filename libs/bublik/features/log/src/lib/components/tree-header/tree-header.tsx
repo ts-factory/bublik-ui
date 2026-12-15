@@ -19,9 +19,26 @@ export interface TreeHeaderProps {
 	onScrollToFocusClick: () => void;
 	onRunButtonClick: () => void;
 	onNokClick: () => void;
-	/** Name of the test running now, in a run that is still going. */
+	/** The run is still going: it can be followed. */
+	isRunRunning?: boolean;
+	/** The log follows the test running now. */
+	isFollowing?: boolean;
+	/** Name of the test running now; none between two tests. */
 	runningTestName?: string;
-	onRunningClick?: () => void;
+	onFollowClick?: () => void;
+}
+
+/** What the "Running" toggle does, for its tooltip. */
+function followTooltip(isFollowing: boolean, runningTestName?: string): string {
+	if (isFollowing) {
+		return runningTestName
+			? `Following the running test: ${runningTestName}. Click to stop.`
+			: 'Following the run: the log opens the next test when it starts. Click to stop.';
+	}
+
+	return runningTestName
+		? `Follow the running test: ${runningTestName}`
+		: 'Follow the run: the log opens the next test when it starts';
 }
 
 export const TreeHeader: FC<TreeHeaderProps> = (props) => {
@@ -32,8 +49,10 @@ export const TreeHeader: FC<TreeHeaderProps> = (props) => {
 		onScrollToFocusClick,
 		onRunButtonClick,
 		onNokClick,
+		isRunRunning = false,
+		isFollowing = false,
 		runningTestName,
-		onRunningClick
+		onFollowClick
 	} = props;
 
 	return (
@@ -55,13 +74,15 @@ export const TreeHeader: FC<TreeHeaderProps> = (props) => {
 					</button>
 				</Tooltip>
 
-				{runningTestName && onRunningClick ? (
-					<Tooltip content={`Go to the running test: ${runningTestName}`}>
+				{isRunRunning && onFollowClick ? (
+					<Tooltip content={followTooltip(isFollowing, runningTestName)}>
 						<ButtonTw
 							variant="secondary"
 							size="xss"
-							onClick={onRunningClick}
-							data-testid="log-tree-go-to-running"
+							state={isFollowing && 'active'}
+							aria-pressed={isFollowing}
+							onClick={onFollowClick}
+							data-testid="log-tree-follow-running"
 						>
 							{/* The button's text names it; the dot's own label would repeat it. */}
 							<RunningIndicator className="mr-1.5" aria-hidden />

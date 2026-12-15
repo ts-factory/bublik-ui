@@ -72,15 +72,31 @@ interface LiveLogContainerProps {
 	/** The run of the test: its start dates the times of the log's header. */
 	runDetails?: RunDetailsAPIResponse;
 	onTestEnded?: (resultId: number) => void;
+	/** The run is past the shown test: it ended, or another one runs now. */
+	onRunMovedOn?: () => void;
 }
 
 function LiveLogContainer(props: LiveLogContainerProps) {
-	const { runId, resultId, runDetails, onTestEnded } = props;
+	const { runId, resultId, runDetails, onTestEnded, onRunMovedOn } = props;
 	const tail = useLiveTail({ runId, resultId });
+	// The tail names the test running now with every answer, which is sooner
+	// than the tree is read again.
+	const hasMovedOn =
+		tail.status === 'ended' ||
+		(tail.runningResult !== null && tail.runningResult !== resultId);
 
 	useEffect(() => {
 		if (tail.status === 'ended') onTestEnded?.(resultId);
 	}, [onTestEnded, resultId, tail.status]);
+
+	// Told once, whatever the callback is by then.
+	const movedOn = useRef(onRunMovedOn);
+
+	movedOn.current = onRunMovedOn;
+
+	useEffect(() => {
+		if (hasMovedOn) movedOn.current?.();
+	}, [hasMovedOn]);
 
 	return (
 		<LiveLogView
@@ -269,6 +285,8 @@ interface RunningRunLogProps {
 		error: unknown;
 		refetch: () => void;
 	};
+	/** The run is past the shown test: what lists its tests is read again. */
+	onRunMovedOn?: () => void;
 	/** The log page, as for a finished run. */
 	children: ReactNode;
 }
@@ -279,7 +297,7 @@ interface RunningRunLogProps {
  * yet" state when there is nothing to read until the run ends.
  */
 function RunningRunLog(props: RunningRunLogProps) {
-	const { runId, resultId, state, page, children } = props;
+	const { runId, resultId, state, page, onRunMovedOn, children } = props;
 	const view = getRunningLogView({ ...state, page });
 
 	switch (view) {
@@ -292,6 +310,7 @@ function RunningRunLog(props: RunningRunLogProps) {
 					resultId={state.tailResultId}
 					runDetails={state.details}
 					onTestEnded={state.markEnded}
+					onRunMovedOn={onRunMovedOn}
 				/>
 			);
 		case 'page':

@@ -53,7 +53,14 @@ export interface TreeContainerProps {
 }
 
 export const TreeContainer: FC<TreeContainerProps> = ({ runId }) => {
-	const { focusId, isShowingRunLog, showRunLog, setFocusId } = useLogPage();
+	const {
+		focusId,
+		isShowingRunLog,
+		isFollowing,
+		showRunLog,
+		follow,
+		stopFollowing
+	} = useLogPage();
 	const { isRunning: isRunRunning } = useRunLiveState(runId);
 	// While the run is going, the tree is refetched as tests start and end.
 	const { data, isLoading, error } = useGetTreeByRunIdQuery(
@@ -104,9 +111,15 @@ export const TreeContainer: FC<TreeContainerProps> = ({ runId }) => {
 		showRunLog();
 	}, [focusId, showRunLog]);
 
-	const handleRunningClick = useCallback(() => {
-		if (runningTest) setFocusId(runningTest.id);
-	}, [runningTest, setFocusId]);
+	// The toggle: on, the log goes to the test running now and then to each
+	// test as it starts (see `useFollowRunningTest`).
+	const handleFollowClick = useCallback(() => {
+		if (isFollowing) {
+			stopFollowing();
+		} else {
+			follow(runningTest?.id);
+		}
+	}, [follow, isFollowing, runningTest, stopFollowing]);
 
 	if (isLoading) return <TreeLoading />;
 
@@ -140,8 +153,10 @@ export const TreeContainer: FC<TreeContainerProps> = ({ runId }) => {
 				onScrollToFocusClick={handleScrollToFocusClick}
 				onRunButtonClick={handleRunButtonClick}
 				onNokClick={handleNokClick}
+				isRunRunning={isRunRunning}
+				isFollowing={isFollowing}
 				runningTestName={runningTest?.name}
-				onRunningClick={handleRunningClick}
+				onFollowClick={handleFollowClick}
 			/>
 
 			<div className="w-full h-full">

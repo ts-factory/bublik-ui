@@ -37,7 +37,12 @@ import {
 	TreeContainer
 } from './containers';
 import { HistoryLinkContainer } from '@/bublik/features/history-link';
-import { useIsLogLegacy, useLogPage } from './hooks';
+import {
+	LOG_FOLLOW_TRANSITION_NAME,
+	useFollowRunningTest,
+	useIsLogLegacy,
+	useLogPage
+} from './hooks';
 import { useLogSidebarState } from './sidebar';
 import { LogSidebarMode } from '@/bublik/features/sidebar';
 
@@ -83,6 +88,7 @@ function LogFeature(props: LogFeatureProps) {
 	const { runId, children, isTreeShown } = props;
 	const { isLegacyLog, toggleLog } = useIsLogLegacy();
 	const { focusId, page, mode } = useLogPage();
+	const { isFollowing } = useFollowRunningTest(runId);
 	const location = useLocation();
 	const { setLastVisited } = useLogSidebarState();
 
@@ -195,6 +201,14 @@ function LogFeature(props: LogFeatureProps) {
 						)}
 						ref={containerRef}
 						key={`${runId}_${focusId}_${page}`}
+						// The log of the followed test leaves and the next comes in.
+						style={
+							isFollowing
+								? { viewTransitionName: LOG_FOLLOW_TRANSITION_NAME }
+								: undefined
+						}
+						data-following={isFollowing ? 'true' : 'false'}
+						data-testid="log-body"
 					>
 						<LogPickerContainer />
 						<ScrollToTop

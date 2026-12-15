@@ -211,7 +211,11 @@ const JsonLog = (props: JsonLogProps) => {
 	const resultId = isShowingRunLog || !focusId ? null : Number(focusId);
 	// The tree is refetched while the run goes on, shown or not: it tells when
 	// the test ends.
-	const { node, tree } = useGetTreeByRunIdQuery(runId, {
+	const {
+		node,
+		tree,
+		refetch: refetchTree
+	} = useGetTreeByRunIdQuery(runId, {
 		...useLiveRunPolling(runId),
 		selectFromResult: ({ data, isError, isSuccess }) => ({
 			node: resultId === null ? undefined : data?.tree[String(resultId)],
@@ -264,6 +268,9 @@ const JsonLog = (props: JsonLogProps) => {
 				runId={runId}
 				resultId={resultId}
 				state={running}
+				// The tree tells what runs now: the marks of the running test
+				// and the log that follows it move on without the wait.
+				onRunMovedOn={refetchTree}
 				page={{
 					hasData: Boolean(logPage) && !error,
 					isLoading,
