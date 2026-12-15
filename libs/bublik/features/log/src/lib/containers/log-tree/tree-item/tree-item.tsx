@@ -6,7 +6,9 @@ import {
 	FC,
 	memo,
 	SVGProps,
-	forwardRef
+	forwardRef,
+	useLayoutEffect,
+	useRef
 } from 'react';
 
 import { NodeEntityValue, NodeEntity } from '@/shared/types';
@@ -59,6 +61,29 @@ const scrolled = {
 	borderColor: 'hsl(var(--colors-primary))'
 };
 
+/**
+ * A node the run has just started comes in once the rows after it have made
+ * room: they take 200 ms to slide to their new places.
+ */
+const ROW_COMES_IN: Keyframe[] = [
+	{ opacity: 0, transform: 'translateX(-6px)' },
+	{ opacity: 0, transform: 'translateX(-6px)', offset: 0.35 },
+	{ opacity: 1, transform: 'translateX(0)' }
+];
+
+const ROW_COMES_IN_TIMING: KeyframeAnimationOptions = {
+	duration: 420,
+	easing: 'ease-out'
+};
+
+function prefersReducedMotion(): boolean {
+	return (
+		typeof window !== 'undefined' &&
+		typeof window.matchMedia === 'function' &&
+		window.matchMedia('(prefers-reduced-motion: reduce)').matches
+	);
+}
+
 export interface TreeItemProps extends ComponentPropsWithRef<'div'> {
 	entity: NodeEntityValue | NodeEntity;
 	label: string;
@@ -77,6 +102,13 @@ export interface TreeItemProps extends ComponentPropsWithRef<'div'> {
 	isPlanned?: boolean;
 	/** A planned test: how many of its iterations, in a row, it stands for. */
 	iterations?: number | null;
+	/**
+	 * In the tree of a run that is still going: the row slides to its new
+	 * place when nodes come before it, instead of jumping there.
+	 */
+	isLive?: boolean;
+	/** The run has just started the node: its row comes in. */
+	isNew?: boolean;
 }
 
 export const TreeItem: FC<TreeItemProps> = memo((props) => {
@@ -96,8 +128,22 @@ export const TreeItem: FC<TreeItemProps> = memo((props) => {
 		isRunning,
 		isPlanned,
 		iterations,
+		isLive,
+		isNew,
 		isRoot
 	} = props;
+	const rowRef = useRef<HTMLDivElement>(null);
+	const wasNew = useRef(isNew);
+
+	// Once, when the row is first drawn.
+	useLayoutEffect(() => {
+		const row = rowRef.current;
+
+		if (!wasNew.current || !row || prefersReducedMotion()) return;
+		if (typeof row.animate !== 'function') return;
+
+		row.animate(ROW_COMES_IN, ROW_COMES_IN_TIMING);
+	}, []);
 
 	const isTest = entity === NodeEntity.Test;
 	const isSuite = entity === NodeEntity.Suite;
@@ -123,7 +169,16 @@ export const TreeItem: FC<TreeItemProps> = memo((props) => {
 	if (isFocus && isScroll) selectStyles = { ...focused, ...scrolled };
 
 	return (
-		<div className="flex items-center py-0.5" style={style}>
+		<div
+			ref={rowRef}
+			className={cn(
+				'flex items-center py-0.5',
+				isLive &&
+					'motion-safe:transition-[top] motion-safe:duration-200 motion-safe:ease-out'
+			)}
+			style={style}
+			data-log-tree-row-new={isNew ? 'true' : undefined}
+		>
 			<Tooltip content={tooltipPath} side="bottom" disabled={isDisabled}>
 				<div
 					className={cn(

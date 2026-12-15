@@ -30,6 +30,42 @@ import { Node } from '../tree-node';
 
 export type TreeNode = Readonly<NodeData>;
 
+/** How long a node counts as new after a refetched tree first has it, ms. */
+export const NEW_NODE_MS = 1500;
+
+/**
+ * The nodes a refetched tree has and the one before it had not, with when
+ * they came: the tree shows them coming in. The first tree has none.
+ */
+function useArrivedNodes(tree: {
+	[key: string]: TreeNode;
+}): ReadonlyMap<string, number> {
+	const known = useRef<{ tree: unknown; ids: Set<string> } | null>(null);
+	const arrived = useRef(new Map<string, number>());
+
+	if (known.current === null) {
+		known.current = { tree, ids: new Set(Object.keys(tree)) };
+	} else if (known.current.tree !== tree) {
+		const now = Date.now();
+		const { ids } = known.current;
+
+		for (const [id, at] of arrived.current) {
+			if (now - at > NEW_NODE_MS) arrived.current.delete(id);
+		}
+
+		for (const id of Object.keys(tree)) {
+			if (ids.has(id)) continue;
+
+			ids.add(id);
+			arrived.current.set(id, now);
+		}
+
+		known.current.tree = tree;
+	}
+
+	return arrived.current;
+}
+
 export type TreeData = TreeNode &
 	FixedSizeNodeData &
 	Readonly<{
@@ -73,6 +109,11 @@ export interface TreeViewProps {
 	data: { main_package: string; tree: { [key: string]: TreeNode } };
 	focusId: string | null;
 	itemSize: number;
+	/**
+	 * The tree of a run that is still going: nodes come as tests start. They
+	 * fade in, and the rows after them slide to their new places.
+	 */
+	isLive?: boolean;
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	ref?: any;
 }
@@ -84,8 +125,10 @@ export const TreeView: FC<TreeViewProps> = forwardRef<
 	const {
 		data: { tree, main_package },
 		focusId,
-		itemSize
+		itemSize,
+		isLive = false
 	} = props;
+	const arrivedAt = useArrivedNodes(tree);
 
 	const treeRef = useRef<FixedSizeTree<TreeData>>(null);
 	const { setFocusId } = useLogPage();
@@ -278,13 +321,15 @@ export const TreeView: FC<TreeViewProps> = forwardRef<
 			return;
 		}
 
-		const stack = treeRef.current?.state.order;
 		const path = getPathToNode(focusId, tree);
 		const nodesToOpen = getUpdatedState(path);
 
 		await treeRef.current?.recomputeTree(nodesToOpen);
 
-		if (stack) scrollToNode(focusId, stack);
+		// Read once the path is open: closed, the node has no place yet.
+		const stack = treeRef.current?.state.order;
+
+		if (stack?.includes(focusId)) scrollToNode(focusId, stack);
 	}, [focusId, main_package, scrollToNode, tree, updateCurrentScrollId]);
 
 	const scrollByCode = useCallback(
@@ -492,7 +537,9 @@ export const TreeView: FC<TreeViewProps> = forwardRef<
 							main_package,
 							focusId,
 							currentScrollId: currentScrollId.current,
-							changeCurrentScrollId
+							changeCurrentScrollId,
+							isLive,
+							arrivedAt
 						}}
 						style={{ margin: 0, padding: 0, listStyle: 'none' }}
 					>

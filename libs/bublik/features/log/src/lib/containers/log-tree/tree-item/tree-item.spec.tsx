@@ -34,6 +34,23 @@ function renderItem(props: Partial<TreeItemProps>) {
 	return { item: screen.getByTestId('log-tree-item'), onClick };
 }
 
+describe('a node of the tree of a run still going', () => {
+	it('slides to its new place and is marked while it is new', () => {
+		const { item } = renderItem({ isLive: true, isNew: true });
+		const row = item.closest('[data-log-tree-row-new]');
+
+		expect(row?.getAttribute('data-log-tree-row-new')).toBe('true');
+		expect(row?.className).toContain('motion-safe:transition-[top]');
+	});
+
+	it('stays put in the tree of a finished run', () => {
+		const { item } = renderItem({});
+
+		expect(item.closest('[data-log-tree-row-new]')).toBeNull();
+		expect(item.parentElement?.className).not.toContain('transition');
+	});
+});
+
 describe('a planned node of the log tree', () => {
 	it('is marked planned, muted and shows the iterations it stands for', () => {
 		const { item } = renderItem({ isPlanned: true, iterations: 3 });

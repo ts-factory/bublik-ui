@@ -6,6 +6,7 @@ import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
 import {
 	useGetTreeByRunIdQuery,
 	useLiveRunPolling,
+	useRunLiveState,
 	useRunningResults
 } from '@/services/bublik-api';
 import { CardHeader, Skeleton, TooltipProvider } from '@/shared/tailwind-ui';
@@ -53,6 +54,7 @@ export interface TreeContainerProps {
 
 export const TreeContainer: FC<TreeContainerProps> = ({ runId }) => {
 	const { focusId, isShowingRunLog, showRunLog, setFocusId } = useLogPage();
+	const { isRunning: isRunRunning } = useRunLiveState(runId);
 	// While the run is going, the tree is refetched as tests start and end.
 	const { data, isLoading, error } = useGetTreeByRunIdQuery(
 		runId,
@@ -147,6 +149,7 @@ export const TreeContainer: FC<TreeContainerProps> = ({ runId }) => {
 					{data && !showOnlyErrors && (
 						<TreeView
 							data={data}
+							isLive={isRunRunning}
 							itemSize={28}
 							focusId={focusId?.toString() || data.main_package}
 							ref={scrollToFocusRef}
@@ -155,6 +158,7 @@ export const TreeContainer: FC<TreeContainerProps> = ({ runId }) => {
 					{data && treeWithOnlyErrors && showOnlyErrors && (
 						<TreeView
 							data={treeWithOnlyErrors}
+							isLive={isRunRunning}
 							itemSize={28}
 							focusId={focusId?.toString() || data.main_package}
 							ref={scrollToFocusRef}
