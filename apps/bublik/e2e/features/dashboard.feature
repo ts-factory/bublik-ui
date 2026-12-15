@@ -23,6 +23,16 @@ Feature: Dashboard
     Then the dashboard shows the "No data" empty state
     And none of the imported runs are listed
 
+  # The dashboard prefetches two days either side of the open one, so the run's
+  # day starts three steps away and its answer is held back until the end.
+  @dashboard
+  Scenario: Switching to a day that is still loading does not report it empty
+    Given a run was imported for a day
+    When I open the dashboard three days after that day
+    And I step back to the run's day while its runs are still loading
+    Then the dashboard does not show the "No data" empty state
+    And the run appears once the day has loaded
+
   @dashboard @needs-nok
   Scenario: NOK counter reports the number of unexpected results
     Given an imported run has unexpected results

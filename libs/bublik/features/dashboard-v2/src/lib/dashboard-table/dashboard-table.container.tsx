@@ -156,7 +156,10 @@ export const DashboardTableContainer = ({
 		layout,
 		onDateChange: handleDateChange,
 		isFetching: query.isFetching || isPending,
-		isLoading: !tableError && query.isLoading && !displayData,
+		// isLoading only covers the hook's first request: a day picked later
+		// that is not cached yet is just fetching, and must not read as empty.
+		isLoading:
+			!tableError && !displayData && (query.isLoading || query.isFetching),
 		globalFilter: term || undefined,
 		context: displayData?.payload || {},
 		error: tableError,
