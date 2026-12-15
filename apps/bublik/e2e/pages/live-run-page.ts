@@ -162,12 +162,34 @@ class LiveRunPage {
 		);
 	}
 
-	get goToRunning(): Locator {
-		return this.page.getByTestId('log-tree-go-to-running');
+	/** The "Running" toggle of the tree header: on, the log follows the running test. */
+	get followRunning(): Locator {
+		return this.page.getByTestId('log-tree-follow-running');
 	}
 
-	async goToRunningTest(): Promise<void> {
-		await this.goToRunning.click();
+	async followRunningTest(): Promise<void> {
+		await this.followRunning.click();
+		await this.expectFollowing(true);
+	}
+
+	async expectFollowing(isFollowing: boolean): Promise<void> {
+		await expect(this.followRunning).toHaveAttribute(
+			'aria-pressed',
+			String(isFollowing),
+			{ timeout: LIVE_TIMEOUT }
+		);
+	}
+
+	/** The header of a running test's log, above its rows in the live view. */
+	get liveHeader(): Locator {
+		return this.liveView.getByTestId('live-log-header');
+	}
+
+	async expectLiveHeader(testName: string): Promise<void> {
+		await expect(this.liveHeader).toContainText(testName, {
+			timeout: LIVE_TIMEOUT
+		});
+		await expect(this.liveHeader).toContainText('RUNNING');
 	}
 
 	get liveView(): Locator {
@@ -186,6 +208,17 @@ class LiveRunPage {
 		await this.log.goto(
 			runId,
 			new URLSearchParams({ focusId: String(resultId) })
+		);
+	}
+
+	/** The log of a test with the run's tree beside it, the test focused in it. */
+	async openTestLogWithTree(runId: number, resultId: number): Promise<void> {
+		await this.log.goto(
+			runId,
+			new URLSearchParams({
+				mode: 'treeAndinfoAndlog',
+				focusId: String(resultId)
+			})
 		);
 	}
 

@@ -57,9 +57,35 @@ Feature: Live run
     Given a live run with a test running
     When I open the run log
     Then the tree marks the run as running
-    When I go to the running test from the tree header
+    When I turn on "Running" in the tree header
     Then the tree focuses that test
     And marks it as running
+
+  @live @log
+  Scenario: The log follows the running test from one test to the next
+    Given a live run with a test running that has written a row
+    When I open the run log
+    And I turn on "Running" in the tree header
+    Then the tree focuses that test
+    And the live view shows that row
+    When that test ends and the next one writes a row
+    Then the tree focuses the next test
+    And the live view shows the row of the next test
+
+  @live @log
+  Scenario: Opening another log stops following the running test
+    Given a live run whose first test has finished and the next one is running
+    And I follow the running test from the tree header
+    When I open the log of the run from the tree header
+    Then "Running" in the tree header is off
+    When the running test ends and the next one starts
+    Then the log still shows the log of the run
+
+  @live @log
+  Scenario: The header of a running test's log is there from its start
+    Given a live run with a test running that has written a row
+    When I open the log of that test
+    Then the live view shows the header of the test above its rows
 
   @live @run
   Scenario: The marker moves to the next test when one ends

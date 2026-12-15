@@ -233,14 +233,116 @@ test.describe('Live run', () => {
 			await then('the tree marks the run as running', () =>
 				live.expectTreeRootRunning()
 			);
-			await when('I go to the running test from the tree header', () =>
-				live.goToRunningTest()
+			await when('I turn on "Running" in the tree header', () =>
+				live.followRunningTest()
 			);
 			await then('the tree focuses that test', async () =>
 				live.log.expectFocusedTreeItem(await upload.resultIdOf(0))
 			);
 			await and('marks it as running', async () =>
 				live.expectTreeItemRunning(await upload.resultIdOf(0))
+			);
+		}
+	);
+
+	test(
+		'The log follows the running test from one test to the next',
+		{ tag: ['@live', '@log'] },
+		async ({ page }) => {
+			const live = new LiveRunPage(page);
+			const upload = await startLiveRun(page);
+			const index = upload.testWithRows(1);
+			const next = upload.testWithRows(1, index + 1);
+			const first = await upload.uniqueRow(index);
+			const nextRow = await upload.uniqueRow(next);
+
+			await given('a live run with a test running that has written a row', () =>
+				upload.uploadRows(index, first.count)
+			);
+			await when('I open the run log', async () =>
+				live.openRunLog(await upload.runId())
+			);
+			await and('I turn on "Running" in the tree header', () =>
+				live.followRunningTest()
+			);
+			await then('the tree focuses that test', async () =>
+				live.log.expectFocusedTreeItem(await upload.resultIdOf(index))
+			);
+			await and('the live view shows that row', async () => {
+				await live.expectLiveView();
+				await live.expectLiveRow(first.text);
+			});
+			await when('that test ends and the next one writes a row', () =>
+				upload.uploadRows(next, nextRow.count)
+			);
+			await then('the tree focuses the next test', async () =>
+				live.log.expectFocusedTreeItem(await upload.resultIdOf(next))
+			);
+			await and('the live view shows the row of the next test', async () => {
+				await live.expectLiveRow(nextRow.text);
+				await live.expectFollowing(true);
+			});
+		}
+	);
+
+	test(
+		'Opening another log stops following the running test',
+		{ tag: ['@live', '@log'] },
+		async ({ page }) => {
+			const live = new LiveRunPage(page);
+			const upload = await startLiveRun(page);
+			const next = nextOtherTest(upload, 0);
+
+			await given(
+				'a live run whose first test has finished and the next one is running',
+				() => upload.startTest(next)
+			);
+			await and('I follow the running test from the tree header', async () => {
+				await live.openRunLog(await upload.runId());
+				await live.followRunningTest();
+				await live.log.expectFocusedTreeItem(await upload.resultIdOf(next));
+			});
+			// The log of the run: its button is there whichever packages the
+			// tree has open.
+			await when('I open the log of the run from the tree header', () =>
+				live.log.showRunLog()
+			);
+			await then('"Running" in the tree header is off', () =>
+				live.expectFollowing(false)
+			);
+			await when('the running test ends and the next one starts', () =>
+				upload.startTest(nextOtherTest(upload, next))
+			);
+			await then('the log still shows the log of the run', async () => {
+				await live.afterNextAnswerOf('tree');
+				await live.log.expectParams({ focusId: null, follow: null });
+				await live.expectFollowing(false);
+			});
+		}
+	);
+
+	test(
+		"The header of a running test's log is there from its start",
+		{ tag: ['@live', '@log'] },
+		async ({ page }) => {
+			const live = new LiveRunPage(page);
+			const upload = await startLiveRun(page);
+			const index = upload.testWithRows(1);
+			const first = await upload.uniqueRow(index);
+
+			await given('a live run with a test running that has written a row', () =>
+				upload.uploadRows(index, first.count)
+			);
+			await when('I open the log of that test', async () =>
+				live.openTestLog(await upload.runId(), await upload.resultIdOf(index))
+			);
+			await then(
+				'the live view shows the header of the test above its rows',
+				async () => {
+					await live.expectLiveView();
+					await live.expectLiveHeader(upload.test(index).name);
+					await live.expectLiveRow(first.text);
+				}
 			);
 		}
 	);
@@ -429,8 +531,7 @@ test.describe('Live run', () => {
 			);
 			await and('I have that test open in the log tree', async () => {
 				resultId = await upload.resultIdOf(index);
-				await live.openRunLog(await upload.runId());
-				await live.goToRunningTest();
+				await live.openTestLogWithTree(await upload.runId(), resultId);
 				await live.log.expectFocusedTreeItem(resultId);
 			});
 			await when('that test ends and the next one starts', () =>
