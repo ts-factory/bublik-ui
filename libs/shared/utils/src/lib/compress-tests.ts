@@ -51,13 +51,28 @@ const compareNodeNames =
 		return isSameName(currentNode, lastNode);
 	};
 
+/**
+ * How many children a package has once it has all run: a test the run has
+ * yet to run stands for all of its iterations. So the tests of a package of
+ * a run still going are grouped from its start, and the tree does not change
+ * shape when the package gets to the threshold.
+ */
+const getChildrenCount = (tree: TreeData, node: NodeData): number => {
+	return node.children.reduce((count, childId) => {
+		const child = tree[childId];
+		const iterations = child?.planned ? child.iterations ?? 1 : 1;
+
+		return count + Math.max(1, iterations);
+	}, 0);
+};
+
 const getFolderIds = (tree: TreeData, threshold = 100): string[] => {
 	return Object.values(tree)
 		.filter(
 			(node: NodeData) =>
 				node.parentId !== null &&
 				isPackage(node) &&
-				node.children.length >= threshold
+				getChildrenCount(tree, node) >= threshold
 		)
 		.map((node: NodeData) => node.id);
 };

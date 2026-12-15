@@ -7,7 +7,7 @@ import { NodeComponentProps } from 'react-vtree/dist/es/Tree';
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
 import { NodeEntity } from '@/shared/types';
 
-import { TreeData } from '../tree-view';
+import { NEW_NODE_MS, TreeData } from '../tree-view';
 import { TreeItem } from '../tree-item';
 import { useLogPage } from '../../../hooks';
 
@@ -47,7 +47,14 @@ export const Node: FC<
 		planned,
 		iterations
 	},
-	treeData: { main_package, focusId, currentScrollId, changeCurrentScrollId },
+	treeData: {
+		main_package,
+		focusId,
+		currentScrollId,
+		changeCurrentScrollId,
+		isLive,
+		arrivedAt
+	},
 	isOpen,
 	setOpen,
 	style
@@ -62,6 +69,12 @@ export const Node: FC<
 		entity === NodeEntity.Suite;
 	const isTest = entity === NodeEntity.Test;
 	const isSuite = entity === NodeEntity.Suite;
+	// Read when the row is first drawn: a row scrolled into view later, or
+	// drawn again, is not new.
+	const isNew = useMemo(
+		() => Date.now() - (arrivedAt?.get(id) ?? -Infinity) < NEW_NODE_MS,
+		[arrivedAt, id]
+	);
 
 	const paddingStyle = useMemo(() => {
 		return { paddingLeft: nestingLevel * 20 + (isTest ? 20 : 0) };
@@ -129,6 +142,8 @@ export const Node: FC<
 			isRunning={running}
 			isPlanned={planned}
 			iterations={iterations}
+			isLive={isLive}
+			isNew={isNew}
 			onClick={handleClick}
 			paddingStyle={paddingStyle}
 			style={styles}
