@@ -3,6 +3,24 @@
 import { BublikConfig } from './types';
 
 /**
+ * Tells the path the app is served at, with no trailing `/`.
+ *
+ * A build made for one path carries that path in `buildBase`. A relative
+ * build (`./`) is served at any path and takes it from `<base href>` of
+ * `index.html`, which the web server sets for each deployment.
+ */
+export const resolveBasePath = (
+	buildBase: string,
+	documentBaseUri: string = document.baseURI
+): string => {
+	const basePath = buildBase.startsWith('/')
+		? buildBase
+		: new URL(documentBaseUri).pathname;
+
+	return basePath.replace(/\/+$/, '');
+};
+
+/**
  * Constructs URL from provided subdirectory path used for routing, iframes and API calls.
  * Subdirectory must start with `/` and not end with `/`
  */

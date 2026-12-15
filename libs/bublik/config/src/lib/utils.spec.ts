@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* SPDX-FileCopyrightText: 2021-2023 OKTET Labs Ltd. */
 import { it, describe, expect } from 'vitest';
-import { constructUrl } from './utils';
+import { constructUrl, resolveBasePath } from './utils';
 describe('constructUrl', () => {
 	it('should return correct url', () => {
 		const subdirectory = '/prefix';
@@ -55,5 +55,35 @@ describe('constructUrl', () => {
 			oldBaseUrl: 'http://localhost:3000/test',
 			rootUrl: '/test'
 		});
+	});
+});
+
+describe('resolveBasePath', () => {
+	it('should keep the path a build was made for', () => {
+		expect(resolveBasePath('/prefix/v2', 'http://localhost/other/v2/')).toBe(
+			'/prefix/v2'
+		);
+		expect(resolveBasePath('/prefix/v2/', 'http://localhost/')).toBe(
+			'/prefix/v2'
+		);
+	});
+	it('should take the path of a relative build from the document base', () => {
+		expect(resolveBasePath('./', 'http://localhost/v2/')).toBe('/v2');
+		expect(resolveBasePath('./', 'http://localhost/bublik/test/v2/')).toBe(
+			'/bublik/test/v2'
+		);
+		expect(resolveBasePath('', 'http://localhost/bublik/v2')).toBe(
+			'/bublik/v2'
+		);
+	});
+	it('should return an empty path for the root', () => {
+		expect(resolveBasePath('/', 'http://localhost/')).toBe('');
+		expect(resolveBasePath('./', 'http://localhost/')).toBe('');
+	});
+	it('should give a path constructUrl accepts', () => {
+		const basePath = resolveBasePath('./', 'http://localhost:3000/prefix/v2/');
+
+		expect(constructUrl(basePath).rootUrl).toBe('/prefix');
+		expect(constructUrl(basePath).baseUrl).toBe('/prefix/v2');
 	});
 });

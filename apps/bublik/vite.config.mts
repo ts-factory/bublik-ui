@@ -48,7 +48,46 @@ function buildVersion(): Plugin {
 	};
 }
 
-export default defineConfig(({ mode }) => {
+/** `<base>` as `index.html` has it in the sources */
+const SOURCE_BASE_TAG = '<base href="/" />';
+
+/**
+ * `<base>` of a build that is not tied to a path. It names the path of a
+ * deployment at the site root, so such a deployment needs nothing more. Any
+ * other deployment replaces this exact tag with its own path when it serves
+ * `index.html`, so web server configs depend on its spelling.
+ */
+const RELOCATABLE_BASE_TAG = '<base href="/v2/" />';
+
+/**
+ * Lets one build be served at any path.
+ *
+ * With a relative `base` every file refers to the others relative to itself,
+ * and only `index.html` has to know where the app is: its relative links are
+ * resolved against `<base href>`, and the app reads its path from there too
+ * (see `resolveBasePath`).
+ */
+function relocatableBase(): Plugin {
+	let isRelative = false;
+
+	return {
+		name: 'bublik-relocatable-base',
+		configResolved(config) {
+			isRelative = config.command === 'build' && !config.base.startsWith('/');
+		},
+		transformIndexHtml(html) {
+			if (!isRelative) return html;
+
+			if (!html.includes(SOURCE_BASE_TAG)) {
+				throw new Error(`index.html must contain ${SOURCE_BASE_TAG}`);
+			}
+
+			return html.replace(SOURCE_BASE_TAG, RELOCATABLE_BASE_TAG);
+		}
+	};
+}
+
+export default defineConfig(({ mode, command }) => {
 	let env: Record<string, string> = {};
 	if (mode === 'development') {
 		// You need to run `pnpm start again if you change env to load it correctly`
@@ -68,6 +107,8 @@ export default defineConfig(({ mode }) => {
 
 	return {
 		root: __dirname,
+		// A build is relative unless `--base` names the path to build for
+		...(command === 'build' ? { base: './' } : {}),
 		server: {
 			port: 4200,
 			host: 'localhost',
@@ -126,7 +167,8 @@ export default defineConfig(({ mode }) => {
 			react(),
 			nxViteTsPaths(),
 			svgr({ svgrOptions: { ref: true } }),
-			buildVersion()
+			buildVersion(),
+			relocatableBase()
 		],
 		publicDir: './src/public',
 
