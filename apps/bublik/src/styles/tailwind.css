@@ -30,6 +30,44 @@ body,
 	height: 100%;
 }
 
+/* A log page that follows the running test of a live run moves on to the
+   next test: the log shown leaves and the new one comes in (the log panel
+   is named `live-log` meanwhile, see `useFollowRunningTest`). The rest of
+   the page changes at once and can be used meanwhile. */
+@keyframes live-log-leaves {
+	to {
+		opacity: 0;
+		transform: translateY(-10px);
+	}
+}
+
+@keyframes live-log-comes-in {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+}
+
+::view-transition-old(live-log) {
+	animation: 160ms ease-in both live-log-leaves;
+}
+
+::view-transition-new(live-log) {
+	animation: 240ms ease-out 120ms both live-log-comes-in;
+}
+
+html.log-follow-transition::view-transition {
+	pointer-events: none;
+}
+
+html.log-follow-transition::view-transition-old(root) {
+	display: none;
+}
+
+html.log-follow-transition::view-transition-new(root) {
+	animation: none;
+}
+
 /* The widest a page gets when the Layout setting caps it */
 :root {
 	--page-max-width: 1920px;
