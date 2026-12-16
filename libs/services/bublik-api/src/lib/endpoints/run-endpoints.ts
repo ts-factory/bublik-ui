@@ -387,7 +387,12 @@ export const runEndpoints = {
 							checkedIds.add(item.result_id);
 							return !isDuplicate;
 						})
-						.sort((a, b) => a.iteration_id - b.iteration_id);
+						// The running iteration last: it is what comes next.
+						.sort(
+							(a, b) =>
+								Number(a.running === true) - Number(b.running === true) ||
+								a.iteration_id - b.iteration_id
+						);
 
 					return { data };
 				} catch (error) {

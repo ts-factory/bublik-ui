@@ -51,6 +51,9 @@ export const ResultLinks = (props: ResultLinksProps) => {
 		path,
 		historyIssues
 	} = props;
+	// A running iteration has only its log, read as it is written: no
+	// history, measurements or preview yet.
+	const isRunning = result.running === true;
 
 	// Every link is the button the History link is, so they all answer a
 	// hover the same way and stand the same height; the extra-small button
@@ -86,60 +89,64 @@ export const ResultLinks = (props: ResultLinksProps) => {
 							})}
 						>
 							<Icon name="BoxArrowRight" className="grid place-items-center" />
-							Log
+							{isRunning ? 'Log (live)' : 'Log'}
 						</LinkWithProject>
 					</ButtonTw>
 				</li>
-				<li>
-					<HistoryLinkContainer
-						runId={Number(runId)}
-						result={result}
-						runTags={result.run_tags}
-						userPreferredHistoryMode={userPreferredHistoryMode}
-						path={path}
-						issues={historyIssues}
-					/>
-				</li>
-				{hasMeasurements && (
-					<li>
-						<ButtonTw variant="secondary" size="xss" asChild>
-							<LinkWithProject
-								className="gap-1"
-								to={routes.measurements({ runId, resultId })}
-								onMouseEnter={onMeasurementLinkMouseEnter}
-								onClick={() => onLinkClick?.('result')}
-							>
-								<Icon
-									name="BoxArrowRight"
-									className="grid place-items-center"
-								/>
-								Result
-							</LinkWithProject>
-						</ButtonTw>
-					</li>
-				)}
-				<li>
-					<LogPreviewContainer
-						logName={result.name}
-						resultId={resultId}
-						runId={Number(runId)}
-						measurementId={hasMeasurements ? Number(resultId) : undefined}
-					>
-						<ButtonTw
-							variant="secondary"
-							size="xss"
-							className="gap-1"
-							onClick={() => onLinkClick?.('preview')}
-						>
-							<Icon
-								name="ExpandSelection"
-								size={20}
-								className="grid place-items-center"
+				{isRunning ? null : (
+					<>
+						<li>
+							<HistoryLinkContainer
+								runId={Number(runId)}
+								result={result}
+								runTags={result.run_tags}
+								userPreferredHistoryMode={userPreferredHistoryMode}
+								path={path}
+								issues={historyIssues}
 							/>
-							<span>Preview</span>
-						</ButtonTw>
-					</LogPreviewContainer>
-				</li>
+						</li>
+						{hasMeasurements && (
+							<li>
+								<ButtonTw variant="secondary" size="xss" asChild>
+									<LinkWithProject
+										className="gap-1"
+										to={routes.measurements({ runId, resultId })}
+										onMouseEnter={onMeasurementLinkMouseEnter}
+										onClick={() => onLinkClick?.('result')}
+									>
+										<Icon
+											name="BoxArrowRight"
+											className="grid place-items-center"
+										/>
+										Result
+									</LinkWithProject>
+								</ButtonTw>
+							</li>
+						)}
+						<li>
+							<LogPreviewContainer
+								logName={result.name}
+								resultId={resultId}
+								runId={Number(runId)}
+								measurementId={hasMeasurements ? Number(resultId) : undefined}
+							>
+								<ButtonTw
+									variant="secondary"
+									size="xss"
+									className="gap-1"
+									onClick={() => onLinkClick?.('preview')}
+								>
+									<Icon
+										name="ExpandSelection"
+										size={20}
+										className="grid place-items-center"
+									/>
+									<span>Preview</span>
+								</ButtonTw>
+							</LogPreviewContainer>
+						</li>
+					</>
+				)}
 			</ul>
 		</div>
 	);
