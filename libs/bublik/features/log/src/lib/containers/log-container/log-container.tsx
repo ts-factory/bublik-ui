@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* SPDX-FileCopyrightText: 2021-2023 OKTET Labs Ltd. */
+import { useMemo } from 'react';
 import { skipToken } from '@reduxjs/toolkit/query';
 
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
@@ -235,10 +236,18 @@ const JsonLog = (props: JsonLogProps) => {
 			: { id: focusId }
 		: skipToken;
 
-	const { data, isLoading, isFetching, error, refetch } = useGetLogJsonQuery(
-		idToFetch,
-		// A page kept from earlier in a live run may be of a test then running.
-		{ refetchOnMountOrArgChange: running.isLive }
+	const { data, isLoading, isFetching, error, refetch, fulfilledTimeStamp } =
+		useGetLogJsonQuery(
+			idToFetch,
+			// A page kept from earlier in a live run may be of a test then running.
+			{ refetchOnMountOrArgChange: running.isLive }
+		);
+	// When the page was asked for: one read before may be of the test while it
+	// ran, and is read again, though not from the first render on.
+	const askedFor = idToFetch === skipToken ? null : JSON.stringify(idToFetch);
+	const askedAt = useMemo(
+		() => (askedFor === null ? null : Date.now()),
+		[askedFor]
 	);
 	const {
 		data: details,
@@ -263,6 +272,12 @@ const JsonLog = (props: JsonLogProps) => {
 		) : null;
 
 	if (running.isLive) {
+		// A page kept from earlier, read again: it may be of the test while it
+		// ran, so it is not shown until the new one is in.
+		const isStale =
+			Boolean(data) &&
+			(isFetching || (askedAt !== null && (fulfilledTimeStamp ?? 0) < askedAt));
+
 		return (
 			<RunningRunLog
 				runId={runId}
@@ -272,8 +287,8 @@ const JsonLog = (props: JsonLogProps) => {
 				// and the log that follows it move on without the wait.
 				onRunMovedOn={refetchTree}
 				page={{
-					hasData: Boolean(logPage) && !error,
-					isLoading,
+					hasData: Boolean(logPage) && !error && !isStale,
+					isLoading: isLoading || isStale,
 					error,
 					refetch
 				}}

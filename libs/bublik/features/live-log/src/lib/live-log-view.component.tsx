@@ -22,6 +22,7 @@ import type { LogHeaderBlock, RunDetailsAPIResponse } from '@/shared/types';
 
 import { LiveLogPace, prefersReducedMotion } from './live-log-pace.component';
 import type { LiveTailPace, LiveTailStatus } from './live-tail-state';
+import { LogPlace, readLogPlace } from './log-place';
 
 /** How close to the bottom still counts as "at the latest row", in px. */
 const AT_BOTTOM_SLACK = 48;
@@ -179,6 +180,8 @@ interface LiveLogViewProps {
 	pace?: LiveTailPace;
 	/** Starts reading the tail again after it was refused. */
 	onRetry?: () => void;
+	/** The view goes: where the reader was in it, for what comes after. */
+	onLeave?: (place: LogPlace) => void;
 }
 
 /** What a screen reader hears when the state of the live view changes. */
@@ -219,7 +222,7 @@ interface Held {
  */
 function LiveLogView(props: LiveLogViewProps) {
 	const { status, rows, trimmed, received, hasError, pace, onRetry } = props;
-	const { header = null, runDetails } = props;
+	const { header = null, runDetails, onLeave } = props;
 
 	const scrollRef = useRef<HTMLDivElement>(null);
 	const contentRef = useRef<HTMLDivElement>(null);
@@ -285,6 +288,21 @@ function LiveLogView(props: LiveLogViewProps) {
 	useLayoutEffect(() => {
 		if (isFollowing) scrollToLatest(true);
 	}, [isFollowing, rows, scrollToLatest]);
+
+	// Read as the view goes, while its rows are still drawn.
+	const leave = useRef({ onLeave, isFollowing });
+
+	leave.current = { onLeave, isFollowing };
+
+	useLayoutEffect(() => {
+		const view = scrollRef.current;
+
+		return () => {
+			const { onLeave, isFollowing } = leave.current;
+
+			if (view && onLeave) onLeave(readLogPlace(view, isFollowing));
+		};
+	}, []);
 
 	const handleScroll = (event: UIEvent<HTMLDivElement>) => {
 		const el = event.currentTarget;

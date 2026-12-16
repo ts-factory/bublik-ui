@@ -1,6 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* SPDX-FileCopyrightText: 2026 OKTET LTD */
-import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import {
+	MutableRefObject,
+	ReactNode,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState
+} from 'react';
 
 import { retryAfterSeconds, useRunLiveState } from '@/services/bublik-api';
 import { NodeData, RunDetailsAPIResponse } from '@/shared/types';
@@ -13,6 +21,8 @@ import {
 	LiveLogView,
 	LiveRows
 } from './live-log-view.component';
+import { LogPlace, restoreLogPlace, scrollParentOf } from './log-place';
+import { prefersReducedMotion } from './live-log-pace.component';
 import {
 	getLogTarget,
 	getRunningLogView,
@@ -74,10 +84,13 @@ interface LiveLogContainerProps {
 	onTestEnded?: (resultId: number) => void;
 	/** The run is past the shown test: it ended, or another one runs now. */
 	onRunMovedOn?: () => void;
+	/** The view goes: where the reader was in it. */
+	onLeave?: (place: LogPlace) => void;
 }
 
 function LiveLogContainer(props: LiveLogContainerProps) {
-	const { runId, resultId, runDetails, onTestEnded, onRunMovedOn } = props;
+	const { runId, resultId, runDetails, onTestEnded, onRunMovedOn, onLeave } =
+		props;
 	const tail = useLiveTail({ runId, resultId });
 	// The tail names the test running now with every answer, which is sooner
 	// than the tree is read again.
@@ -109,6 +122,7 @@ function LiveLogContainer(props: LiveLogContainerProps) {
 			hasError={Boolean(tail.error)}
 			pace={tail.pace}
 			onRetry={tail.retry}
+			onLeave={onLeave}
 		/>
 	);
 }
@@ -291,6 +305,105 @@ interface RunningRunLogProps {
 	children: ReactNode;
 }
 
+/** How long a test's page is kept at the reader's place once shown, in ms. */
+const PLACE_SETTLES_MS = 2000;
+
+/**
+ * Longest a test's page or rows stay hidden while the row the reader was at
+ * is not drawn yet, in ms: then they are shown wherever they are.
+ */
+const PLACE_WAIT_MS = 1200;
+
+/** The fade the page comes in with, once at the reader's place. */
+const PLACE_FADE: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }];
+const PLACE_FADE_TIMING: KeyframeAnimationOptions = {
+	duration: 180,
+	easing: 'ease-out'
+};
+
+/** The events of a reader moving the log by themselves. */
+const READER_MOVES = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+
+interface KeepsPlaceProps {
+	/** Where the reader was in the live view; taken once the page settles. */
+	place: MutableRefObject<LogPlace | null>;
+	/** The page of the test: it is kept there for a moment, then let go. */
+	isPage?: boolean;
+	children: ReactNode;
+}
+
+/**
+ * Opens what replaces the live view of a test where the reader was in it:
+ * the log body it is drawn in starts at the top. It is hidden until the row
+ * the reader was at is drawn and put back where it was on the screen, then
+ * fades in, so the log does not jump from its top to there. It is kept there
+ * as it grows (its rows come in, its tables are drawn), until the reader
+ * moves it or, for the page, a moment after it is shown.
+ */
+function KeepsPlace(props: KeepsPlaceProps) {
+	const { place, isPage = false, children } = props;
+	const ref = useRef<HTMLDivElement>(null);
+	// Hidden at first: the live view it replaces leaves (and says where the
+	// reader was) as this is drawn, so only its effect knows. Shown at once,
+	// before it is painted, when there is no place to keep.
+	const [isShown, setShown] = useState(false);
+
+	useLayoutEffect(() => {
+		const content = ref.current;
+		const view = content ? scrollParentOf(content) : null;
+
+		if (!content || !view || !place.current) {
+			setShown(true);
+
+			return;
+		}
+
+		let shown = false;
+		let settle: ReturnType<typeof setTimeout> | undefined;
+		const show = () => {
+			if (shown) return;
+			shown = true;
+			clearTimeout(wait);
+			setShown(true);
+			if (isPage) settle = setTimeout(forget, PLACE_SETTLES_MS);
+			if (!prefersReducedMotion() && typeof content.animate === 'function') {
+				content.animate(PLACE_FADE, PLACE_FADE_TIMING);
+			}
+		};
+		const apply = () => {
+			if (place.current && restoreLogPlace(content, place.current)) show();
+		};
+		const observer =
+			typeof ResizeObserver === 'function' ? new ResizeObserver(apply) : null;
+		const stop = () => {
+			observer?.disconnect();
+			clearTimeout(wait);
+			clearTimeout(settle);
+			READER_MOVES.forEach((type) => view.removeEventListener(type, forget));
+		};
+		const forget = () => {
+			place.current = null;
+			stop();
+			show();
+		};
+		const wait = setTimeout(show, PLACE_WAIT_MS);
+
+		apply();
+		observer?.observe(content);
+		READER_MOVES.forEach((type) =>
+			view.addEventListener(type, forget, { passive: true })
+		);
+
+		return stop;
+	}, [isPage, place]);
+
+	return (
+		<div ref={ref} style={isShown ? undefined : { opacity: 0 }}>
+			{children}
+		</div>
+	);
+}
+
 /**
  * A result's log while its run is RUNNING: the live view of the running test,
  * the page of a finished one (its rows while the page is built), or a "no log
@@ -299,6 +412,35 @@ interface RunningRunLogProps {
 function RunningRunLog(props: RunningRunLogProps) {
 	const { runId, resultId, state, page, onRunMovedOn, children } = props;
 	const view = getRunningLogView({ ...state, page });
+	// Where the reader was in the live view of the test, for its page.
+	const place = useRef<LogPlace | null>(null);
+	const handleLeave = useCallback((at: LogPlace) => {
+		place.current = at;
+	}, []);
+	// The test last shown live. Once it ends, its live view, with all its
+	// rows, stays while its page is read or built, and goes only when the page
+	// can take its place: rather than an empty panel or the page's first rows.
+	const lastLive = useRef<number | null>(null);
+
+	if (view === 'live') lastLive.current = state.tailResultId;
+
+	if (
+		(view === 'loading' || view === 'building') &&
+		resultId !== null &&
+		lastLive.current === resultId
+	) {
+		return (
+			<LiveLogContainer
+				key={resultId}
+				runId={runId}
+				resultId={resultId}
+				runDetails={state.details}
+				onTestEnded={state.markEnded}
+				onRunMovedOn={onRunMovedOn}
+				onLeave={handleLeave}
+			/>
+		);
+	}
 
 	switch (view) {
 		case 'live':
@@ -311,21 +453,28 @@ function RunningRunLog(props: RunningRunLogProps) {
 					runDetails={state.details}
 					onTestEnded={state.markEnded}
 					onRunMovedOn={onRunMovedOn}
+					onLeave={handleLeave}
 				/>
 			);
 		case 'page':
-			return <>{children}</>;
+			return (
+				<KeepsPlace place={place} isPage>
+					{children}
+				</KeepsPlace>
+			);
 		case 'loading':
 			return <SessionLoading />;
 		case 'building':
 			return (
-				<PageBeingBuilt
-					runId={runId}
-					resultId={resultId}
-					runDetails={state.details}
-					error={page.error}
-					onRetry={page.refetch}
-				/>
+				<KeepsPlace place={place}>
+					<PageBeingBuilt
+						runId={runId}
+						resultId={resultId}
+						runDetails={state.details}
+						error={page.error}
+						onRetry={page.refetch}
+					/>
+				</KeepsPlace>
 			);
 		case 'not-yet':
 			return (
