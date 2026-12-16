@@ -87,6 +87,7 @@ import {
 } from './constants';
 import { useTargetIterationId } from '../run-table/run-table.hooks';
 import { RowState, useGlobalRequirements } from '../hooks';
+import { PendingIterationsRow } from './pending-results';
 
 /** The run table's own sticky header, which this table's header pins under. */
 export const HEADER_HEIGHT = 102;
@@ -240,6 +241,11 @@ export interface ResultTableProps {
 	path?: string;
 	/** Refetching rows already shown: they stay, dimmed, until the new ones land. */
 	isFetching?: boolean;
+	/**
+	 * Of a test still running: its iterations yet to run, in a few words, for
+	 * a row after its results.
+	 */
+	pendingLabel?: string | null;
 }
 
 export const ResultTable = memo((props: ResultTableProps) => {
@@ -265,7 +271,8 @@ export const ResultTable = memo((props: ResultTableProps) => {
 		rowState,
 		onRowClick,
 		path,
-		isFetching = false
+		isFetching = false,
+		pendingLabel
 	} = props;
 	const { columnFilters, setColumnFilters } = useColumnFilters(rowId);
 	const filters = useDataTableFilters(rowId, data);
@@ -422,6 +429,12 @@ export const ResultTable = memo((props: ResultTableProps) => {
 							scrollRef={scrollRef}
 						/>
 					))}
+					{pendingLabel ? (
+						<PendingIterationsRow
+							label={pendingLabel}
+							className={rows.length ? undefined : 'mt-0'}
+						/>
+					) : null}
 				</div>
 			</div>
 		</div>
@@ -546,6 +559,9 @@ function ResultRow(props: ResultRowProps) {
 	const firstCellRef = useRef<HTMLDivElement>(null);
 	const topEdgeRef = useRef<HTMLSpanElement>(null);
 	const isTarget = row.original.result_id === targetIterationId;
+	// Started and not ended: greyed out and dashed, as what is yet to come,
+	// with nothing to pick, compare or classify until it ends.
+	const isRunning = row.original.running === true;
 	// Under a selection the click picks the row, and the reference row is the
 	// one set as reference, from the row's hover button or the selection
 	// popover; elsewhere the click sets the reference row itself, as it always
@@ -555,11 +571,14 @@ function ResultRow(props: ResultRowProps) {
 	// A plain pass cannot be classified, so it is not picked either; it can
 	// still be the reference, from its hover button. One picked before that
 	// rule can still be dropped.
-	const isPickable = !selection || isSelected || isClassifiable(row.original);
+	const isPickable =
+		!isRunning && (!selection || isSelected || isClassifiable(row.original));
 	const isReferenceDiffRow = selection
 		? selection.referenceResultId === row.original.result_id
 		: rowState?.referenceDiffRowId === row.id;
-	const toggleReference = selection
+	const toggleReference = isRunning
+		? undefined
+		: selection
 		? () =>
 				selection.setReference(
 					isReferenceDiffRow ? null : row.original.result_id
@@ -581,7 +600,7 @@ function ResultRow(props: ResultRowProps) {
 	});
 
 	const [hovered, setHovered] = useState(false);
-	const classifiable = isClassifiable(row.original);
+	const classifiable = !isRunning && isClassifiable(row.original);
 	const classified = (row.original.issues?.length ?? 0) > 0;
 	// The drawer outlives the hover that showed its button, so it is the
 	// row's; mounted on first use, not for every row up front.
@@ -608,7 +627,7 @@ function ResultRow(props: ResultRowProps) {
 		const target = event.target as HTMLElement;
 		const interactiveParent = target.closest(INTERACTIVE_SELECTOR);
 
-		if (interactiveParent) return;
+		if (interactiveParent || isRunning) return;
 
 		if (selection) {
 			if (isPickable) selection.toggle(row.original);
@@ -657,6 +676,7 @@ function ResultRow(props: ResultRowProps) {
 						data-result-id={row.original.result_id}
 						data-selected={isSelected ? '' : undefined}
 						data-selectable={selection && isPickable ? '' : undefined}
+						data-running={isRunning ? '' : undefined}
 						onMouseEnter={() => setHovered(true)}
 						onMouseLeave={() => setHovered(false)}
 						className={cn(
@@ -665,19 +685,26 @@ function ResultRow(props: ResultRowProps) {
 							'flex items-start whitespace-pre-wrap',
 							// The row's corner marks hang off its first and last cells.
 							(isFirstCell || holdsToggle || holdsClassify) && 'relative',
-							'bg-primary-wash transition-colors',
+							isRunning ? 'bg-badge-0 text-text-menu' : 'bg-primary-wash',
+							'transition-colors',
 							// A picked row and the reference row are both outlined; the
 							// picked one is tinted too, so it still reads when it is both.
-							isReferenceDiffRow || isSelected
+							isRunning
+								? 'border-y border-dashed border-y-text-menu/35'
+								: isReferenceDiffRow || isSelected
 								? 'border-y border-primary'
 								: 'border-y border-y-transparent',
 							idx !== arr.length - 1 && 'mb-1',
 							cellIdx === 0 &&
-								(isReferenceDiffRow || isSelected
+								(isRunning
+									? 'rounded-l-md border-l border-l-text-menu/35'
+									: isReferenceDiffRow || isSelected
 									? 'rounded-l-md border-l border-primary'
 									: 'rounded-l-md border-l border-l-transparent'),
 							cellIdx === cellArr.length - 1 &&
-								(isReferenceDiffRow || isSelected
+								(isRunning
+									? 'rounded-r-md border-r border-r-text-menu/35'
+									: isReferenceDiffRow || isSelected
 									? 'rounded-r-md border-r border-primary'
 									: 'rounded-r-md border-r border-r-transparent'),
 							className,
