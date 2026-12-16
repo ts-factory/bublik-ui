@@ -2,6 +2,8 @@
 /* SPDX-FileCopyrightText: 2026 OKTET LTD */
 import { MergedRun, NodeEntity, RunData } from '@/shared/types';
 
+import { useIsRunningRow } from './running-rows.context';
+
 type RunTableRow = RunData | MergedRun | undefined;
 
 /**
@@ -29,12 +31,14 @@ function getPlannedTestsLabel(row: RunTableRow): string | null {
 /**
  * Beside a run table row's name: how many test iterations are yet to run in
  * it, while the run is going. Muted, as the counts of what has run are what
- * the row is about.
+ * the row is about. Not on the running test, whose badge has the count.
  */
 function PlannedTestsMarker({ row }: { row: RunTableRow }) {
 	const label = getPlannedTestsLabel(row);
+	// The running test's badge counts its iterations yet to run.
+	const isRunningTest = useIsRunningRow(row) && row?.type === NodeEntity.Test;
 
-	if (!label) return null;
+	if (!label || isRunningTest) return null;
 
 	const count = row?.planned_tests ?? 0;
 
