@@ -92,6 +92,8 @@ export interface DashboardTableProps {
 	notesAsButton?: boolean;
 	/** Colour NOK counts red (Settings → Preferences → Dashboard). */
 	redNok?: boolean;
+	/** Controls at the right end of the date bar, e.g. leaving TV mode. */
+	dateBarEnd?: ReactNode;
 }
 
 export const DashboardTable = (props: DashboardTableProps) => {
@@ -109,7 +111,8 @@ export const DashboardTable = (props: DashboardTableProps) => {
 		error,
 		showExpand = true,
 		notesAsButton = false,
-		redNok = false
+		redNok = false,
+		dateBarEnd
 	} = props;
 	const [expanded, setExpanded] = useState<ExpandedState>({});
 
@@ -157,7 +160,7 @@ export const DashboardTable = (props: DashboardTableProps) => {
 	return (
 		<div role="table" className="flex flex-col w-full">
 			<div className={datePickerStyles()}>
-				<div className="bg-bg-primary h-8.5 flex items-center justify-center">
+				<div className="relative bg-bg-primary h-8.5 flex items-center justify-center">
 					<SwitchDatePicker
 						label="Date"
 						value={fromDate(date, getLocalTimeZone())}
@@ -165,6 +168,11 @@ export const DashboardTable = (props: DashboardTableProps) => {
 							value && onDateChange?.(value.toDate(getLocalTimeZone()))
 						}
 					/>
+					{dateBarEnd ? (
+						<div className="absolute inset-y-0 right-1 flex items-center">
+							{dateBarEnd}
+						</div>
+					) : null}
 				</div>
 			</div>
 			{layout === 'row' ? (

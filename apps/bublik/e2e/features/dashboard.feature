@@ -225,6 +225,15 @@ Feature: Dashboard
     Then the TV screen is shown with that day's run
     And auto reload is left as the link set it
 
+  # Someone who arrives on a shared TV link never pressed the TV button, so they
+  # need a visible way back to the normal dashboard, not only Escape.
+  @dashboard @url-params
+  Scenario: A TV mode link can be left with the Exit TV mode button
+    Given someone shared a TV mode link
+    When I open that link
+    And I click Exit TV mode
+    Then the normal dashboard with its controls is back
+
   # The mode picker writes `secondary` as the day before `main`. A link is free
   # to pin any two days, and reading them back is the half that sharing depends
   # on.

@@ -53,7 +53,7 @@ const DASHBOARD_URL_PARAMS = {
 		codec: 'BooleanParam',
 		values: '1 | 0',
 		whenAbsent: 'TV mode is closed',
-		writtenBy: 'the TV button and Escape'
+		writtenBy: 'the TV button, the Exit TV mode button and Escape'
 	},
 	project: {
 		codec: 'raw, repeatable',
@@ -373,6 +373,15 @@ class DashboardPage {
 
 	async leaveTvMode(): Promise<void> {
 		await this.page.keyboard.press('Escape');
+	}
+
+	exitTvModeButton(): Locator {
+		return this.tvScreen().getByRole('button', { name: 'Exit TV mode' });
+	}
+
+	async leaveTvModeWithButton(): Promise<void> {
+		await this.page.mouse.move(10, 10);
+		await this.exitTvModeButton().click();
 	}
 
 	async expectTvRunVisible(runId: number): Promise<void> {
