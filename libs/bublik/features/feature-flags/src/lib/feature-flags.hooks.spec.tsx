@@ -18,7 +18,8 @@ describe('useFeatureFlags', () => {
 		const { result } = renderHook(() => useFeatureFlags());
 
 		expect(result.current.flags).toEqual({
-			'dashboard-notes-button': false
+			'dashboard-notes-button': false,
+			'runs-important-tags-in-tags': false
 		});
 		expect(result.current.isEnabled('dashboard-notes-button')).toBe(false);
 	});
@@ -46,7 +47,8 @@ describe('useFeatureFlags', () => {
 		const { result } = renderHook(() => useFeatureFlags());
 
 		expect(result.current.flags).toEqual({
-			'dashboard-notes-button': false
+			'dashboard-notes-button': false,
+			'runs-important-tags-in-tags': false
 		});
 
 		act(() => result.current.setFlag('dashboard-notes-button', true));

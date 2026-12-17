@@ -16,6 +16,13 @@ export const FEATURE_FLAGS = [
 		isNew: true,
 		description:
 			"Show the dashboard's Notes column as a button that opens the run comment in a popover, instead of the comment's first line."
+	},
+	{
+		id: 'runs-important-tags-in-tags',
+		name: 'Runs: Important Tags Inside Tags',
+		isNew: true,
+		description:
+			'Drop the Important Tags column from the runs list and show those tags first in the Tags column, highlighted, leaving more room for the rest.'
 	}
 ] as const satisfies readonly FeatureFlagDefinition[];
 

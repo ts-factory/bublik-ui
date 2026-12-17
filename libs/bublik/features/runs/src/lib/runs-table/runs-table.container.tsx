@@ -1,11 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* SPDX-FileCopyrightText: 2021-2023 OKTET Labs Ltd. */
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { OnChangeFn } from '@tanstack/react-table';
 import { useSearchParams } from 'react-router-dom';
 
 import { useGetRunsTablePageQuery } from '@/services/bublik-api';
 import { useUserPreferences } from '@/bublik/features/user-preferences';
+import { useFeatureFlags } from '@/bublik/features/feature-flags';
 
 import {
 	useRunsGlobalFilter,
@@ -19,6 +20,7 @@ import {
 	RunsTableError,
 	RunsTableEmpty
 } from './runs-table.component';
+import { RunsColumnsLayout } from './runs-table.columns';
 import { applyRunDataToSearchParams } from '../runs-form/runs-form.utils';
 import { RunCommentEditorContainer } from './run-comment-editor.container';
 
@@ -26,6 +28,14 @@ interface EditedComment {
 	runId: number;
 	/** The comment as the runs list has it. */
 	comment: string;
+}
+
+/** The tags layout the `runs-*` Beta flags ask for. */
+function useRunsColumnsLayout(): RunsColumnsLayout {
+	const { isEnabled } = useFeatureFlags();
+	const inTags = isEnabled('runs-important-tags-in-tags');
+
+	return useMemo(() => ({ importantTagsInTags: inTags }), [inTags]);
 }
 
 export const RunsTableContainer = () => {
@@ -41,6 +51,7 @@ export const RunsTableContainer = () => {
 		compareIds
 	} = useRunsSelection();
 	const autoApplyBadgeFilters = userPreferences.runs.autoApplyBadgeFilters;
+	const layout = useRunsColumnsLayout();
 	const handleTableGlobalFilterChange: OnChangeFn<string[]> = useCallback(
 		(updater) => {
 			const nextGlobalFilter =
@@ -122,6 +133,7 @@ export const RunsTableContainer = () => {
 					isCommentEditorOpen && editedComment ? editedComment.runId : null
 				}
 				onEditComment={handleEditComment}
+				layout={layout}
 			/>
 		</div>
 	);

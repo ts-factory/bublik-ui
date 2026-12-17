@@ -28,8 +28,11 @@ import { BublikEmptyState, BublikErrorState } from '@/bublik/features/ui-state';
 
 import {
 	DATES_COLUMN_ID,
+	DEFAULT_RUNS_COLUMNS_LAYOUT,
+	IMPORTANT_TAGS_COLUMN_ID,
 	columns,
-	METADATA_COLUMN_ID
+	METADATA_COLUMN_ID,
+	RunsColumnsLayout
 } from './runs-table.columns';
 import { RunCommentChip } from './run-comment-chip.component';
 import { RunIdChip } from './run-id-chip.component';
@@ -54,6 +57,8 @@ export interface RunsTableProps {
 	/** The run whose comment editor is open. */
 	editingCommentRunId: number | null;
 	onEditComment: (runId: number, comment: string) => void;
+	/** How the tags are laid out (the `runs-*` Beta flags). */
+	layout?: RunsColumnsLayout;
 }
 
 function RunsTable(props: RunsTableProps) {
@@ -70,18 +75,29 @@ function RunsTable(props: RunsTableProps) {
 		replaceSelection,
 		selection,
 		editingCommentRunId,
-		onEditComment
+		onEditComment,
+		layout = DEFAULT_RUNS_COLUMNS_LAYOUT
 	} = props;
 
 	const state = useMemo<Partial<TableState>>(
-		() => ({ pagination, globalFilter, rowSelection }),
-		[globalFilter, pagination, rowSelection]
+		() => ({
+			pagination,
+			globalFilter,
+			rowSelection,
+			// With the important tags in the Tags column, theirs is hidden.
+			columnVisibility: {
+				[IMPORTANT_TAGS_COLUMN_ID]: !layout.importantTagsInTags
+			}
+		}),
+		[globalFilter, pagination, rowSelection, layout.importantTagsInTags]
 	);
+	const meta = useMemo(() => ({ runsLayout: layout }), [layout]);
 
 	const table = useReactTable<RunsData>({
 		data,
 		columns,
 		state,
+		meta,
 		pageCount,
 		onPaginationChange,
 		globalFilterFn,
