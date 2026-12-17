@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useLocation, matchPath } from 'react-router-dom';
 
 import { docsUrl, USER_GUIDE } from '@/bublik/config';
-import { Icon } from '@/shared/tailwind-ui';
+import { Icon, cn } from '@/shared/tailwind-ui';
 import {
 	LinkWithProject,
 	useNavigateWithProject
@@ -29,9 +29,18 @@ import {
 } from '@/bublik/features/sidebar-nav';
 import { LOG_MODES, useRunSidebarState } from './use-run-sidebar-state';
 
-/** Just left of the run's number, centered on it, taking no room of its own. */
-const INFO_BUTTON_PLACEMENT =
-	'absolute right-full top-1/2 mr-0.5 -translate-y-1/2';
+/**
+ * After the entry's name: pulled in from the link's `gap-3.5` to a hairline
+ * gap, as the number needs every pixel the row has. The `?` fades out while
+ * the number's hover overlay is up, rather than peek out from under it.
+ */
+const RUN_TRAILING_CLASS = cn(
+	'flex min-w-0 flex-1 items-center gap-0.5 -ml-2.5',
+	'[&:has([data-key-overlay=shown])>[data-info-button]]:!opacity-0'
+);
+
+/** Right after the name, with no padding of its own to spend. */
+const INFO_BUTTON_PLACEMENT = 'ml-0 shrink-0 p-0';
 
 const RUN_SIDEBAR_PATTERNS = [
 	{ path: '/runs/:runId' },
@@ -126,13 +135,14 @@ export function RunSidebarNav() {
 						<SidebarNavInternalLink.Icon name="PieChart" />
 						<SidebarNavInternalLink.Label>Run</SidebarNavInternalLink.Label>
 						{/*
-						 * The docs button sits inside the link, ahead of the run's
-						 * number: the badge keeps the edge by the chevron, and the `?`
-						 * fades in just left of it, out of the flow. In the flow it would
-						 * hold its width while hidden, and once the sidebar grows a
-						 * scrollbar that width is what the number needs.
+						 * The docs button and the run's number share one item of the
+						 * link, so the row's wide gap comes once: the `?` keeps its place
+						 * just after the name, whatever the number's length, and the
+						 * number takes the rest of the row up to the chevron. The `?`
+						 * holds its room while hidden, so the number never moves when it
+						 * fades in.
 						 */}
-						<span className="relative ml-auto flex min-w-0 items-center">
+						<span className={RUN_TRAILING_CLASS}>
 							<SidebarNavInfoButton
 								disabled={!isMainLinkAvailable}
 								className={INFO_BUTTON_PLACEMENT}
@@ -143,6 +153,7 @@ export function RunSidebarNav() {
 								<SidebarKeyBadge
 									label={`#${activeRunId}`}
 									tooltip={runKeyTooltip(activeRunId, activeRunName)}
+									copy={{ value: activeRunId, noun: 'run ID' }}
 									testId="run-sidebar-key"
 								/>
 							) : null}
