@@ -23,6 +23,8 @@ import {
 	usePrefetchNextAndPreviousDay
 } from '../hooks';
 import { renderSubrow } from '../subrow';
+import { ExitTvModeButton } from '../tv-mode/exit-tv-mode-button';
+import { useIsTvScreen } from '../tv-mode/tv-screen-context';
 
 const modeToLayout = new Map<DASHBOARD_MODE | DashboardMode, 'row' | 'column'>([
 	[DASHBOARD_MODE.Rows, 'row'],
@@ -86,6 +88,7 @@ export const DashboardTableContainer = ({
 	isPending = false
 }: DashboardTableContainerProps) => {
 	const { date, setDate } = useDashboardDate(id);
+	const isTvScreen = useIsTvScreen();
 	const { isEnabled } = useDashboardReload();
 	const { term } = useDashboardSearchTerm();
 	const { isTvModeEnabled } = useDashboardTvMode();
@@ -169,6 +172,12 @@ export const DashboardTableContainer = ({
 			{...tableProps}
 			renderSubrow={renderSubrow}
 			showExpand={!isTvModeEnabled}
+			dateBarEnd={
+				// The main table is the right one when two days are side by side
+				isTvScreen && id === DASHBOARD_TABLE_ID.Main ? (
+					<ExitTvModeButton />
+				) : undefined
+			}
 		/>
 	);
 };

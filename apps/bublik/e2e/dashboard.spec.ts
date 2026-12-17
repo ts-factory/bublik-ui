@@ -790,6 +790,33 @@ test.describe('Dashboard', () => {
 	);
 
 	test(
+		'A TV mode link can be left with the Exit TV mode button',
+		{ tag: ['@dashboard', '@url-params'] },
+		async ({ page }) => {
+			const dashboard = new DashboardPage(page);
+			const { expectedRun, runId } = anyRun();
+
+			await given('someone shared a TV mode link', () =>
+				expect(expectedRun.dashboardDate).toBeTruthy()
+			);
+			await when('I open that link', async () => {
+				await dashboard.gotoWithParams({
+					main: expectedRun.dashboardDate,
+					mode: 'rows',
+					tv: '1'
+				});
+				await dashboard.expectTvRunVisible(runId);
+			});
+			await and('I click Exit TV mode', () =>
+				dashboard.leaveTvModeWithButton()
+			);
+			await then('the normal dashboard with its controls is back', () =>
+				dashboard.expectTvModeClosed()
+			);
+		}
+	);
+
+	test(
 		'A dashboard link pinning two days shows both of them',
 		{ tag: ['@dashboard', '@url-params'] },
 		async ({ page }) => {
