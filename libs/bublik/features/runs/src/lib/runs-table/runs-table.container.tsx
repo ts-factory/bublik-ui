@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 
 import { useGetRunsTablePageQuery } from '@/services/bublik-api';
 import { useUserPreferences } from '@/bublik/features/user-preferences';
+import { useFeatureFlags } from '@/bublik/features/feature-flags';
 
 import {
 	useRunsGlobalFilter,
@@ -41,6 +42,7 @@ export const RunsTableContainer = () => {
 		compareIds
 	} = useRunsSelection();
 	const autoApplyBadgeFilters = userPreferences.runs.autoApplyBadgeFilters;
+	const wholeTags = useFeatureFlags().isEnabled('runs-whole-tags');
 	const handleTableGlobalFilterChange: OnChangeFn<string[]> = useCallback(
 		(updater) => {
 			const nextGlobalFilter =
@@ -122,6 +124,7 @@ export const RunsTableContainer = () => {
 					isCommentEditorOpen && editedComment ? editedComment.runId : null
 				}
 				onEditComment={handleEditComment}
+				wholeTags={wholeTags}
 			/>
 		</div>
 	);

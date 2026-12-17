@@ -20,6 +20,31 @@ import { DatesHeader, ColumnDates, RunLinks, ColumnSummary } from './columns';
 export const METADATA_COLUMN_ID = 'Metadata';
 /** The column the run's number is drawn above. */
 export const DATES_COLUMN_ID = 'Dates';
+/**
+ * The widest an important tag gets before it wraps; more where the screen
+ * has the room.
+ */
+const IMPORTANT_TAG_CAP_CLASS_NAME = 'max-w-[10rem] min-[1800px]:max-w-[20rem]';
+
+/**
+ * An important tag takes its own text width and no less, up to the cap; only
+ * a longer one wraps. So the column is as wide as its longest tag instead of
+ * collapsing to a word per line, and one very long tag cannot push the table
+ * wider than the page.
+ */
+const IMPORTANT_TAG_CLASS_NAME = cn(
+	'w-max shrink-0',
+	IMPORTANT_TAG_CAP_CLASS_NAME
+);
+
+/**
+ * The same rule for Metadata, with a higher cap: its values run longer. Left
+ * to never wrap, the longest value would set the column's width and Tags
+ * would get what is left. `self-start`: a badge beside a wrapped one keeps
+ * its own height instead of stretching to two lines.
+ */
+const METADATA_CLASS_NAME =
+	'w-max max-w-[14rem] min-[1800px]:max-w-[20rem] shrink-0 self-start';
 
 declare module '@tanstack/react-table' {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -27,7 +52,21 @@ declare module '@tanstack/react-table' {
 		className?: string;
 		headerClassName?: string;
 	}
+
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	interface TableMeta<TData extends RowData> {
+		/**
+		 * The `runs-whole-tags` Beta flag: keep each important tag of the runs
+		 * list on one line and let a long Metadata badge wrap, both up to a cap.
+		 * Off, the important tags break anywhere and the Metadata badges never
+		 * wrap, so the first column collapses and the second takes the room.
+		 */
+		wholeTags?: boolean;
+	}
 }
+
+const isWholeTags = (cell: CellContext<RunsData, unknown>): boolean =>
+	cell.table.options.meta?.wholeTags ?? false;
 
 const onGlobalFilter =
 	(cell: CellContext<RunsData, unknown>) => (badge: BadgeListItem) => {
@@ -143,16 +182,22 @@ export const columns: ColumnDef<RunsData>[] = [
 		accessorFn: (data) =>
 			data.important_tags.map((badge) => ({ payload: badge })),
 		cell: (cell) => {
-			return (
+			const wholeTags = isWholeTags(cell);
+			const badges = (
 				<BadgeList
 					badges={cell.getValue<BadgeListItem[]>()}
-					className="bg-badge-6"
+					className={cn('bg-badge-6', wholeTags && IMPORTANT_TAG_CLASS_NAME)}
 					keyValueDisplayDelimiter={config.keyValueDisplayDelimiter}
 					keyValueSubmitDelimiter={config.keyValueSubmitDelimiter}
 					selectedBadges={cell.table.getState().globalFilter}
 					onBadgeClick={onGlobalFilter(cell)}
 				/>
 			);
+
+			if (!wholeTags) return badges;
+
+			// One tag wide at most: the tags stack, and the room goes to Tags.
+			return <div className={IMPORTANT_TAG_CAP_CLASS_NAME}>{badges}</div>;
 		},
 		meta: { headerClassName: 'pl-3' },
 		enableSorting: false
@@ -165,7 +210,10 @@ export const columns: ColumnDef<RunsData>[] = [
 			return (
 				<BadgeList
 					badges={cell.getValue<BadgeListItem[]>()}
-					className="bg-badge-4 whitespace-nowrap"
+					className={cn(
+						'bg-badge-4',
+						isWholeTags(cell) ? METADATA_CLASS_NAME : 'whitespace-nowrap'
+					)}
 					keyValueDisplayDelimiter={config.keyValueDisplayDelimiter}
 					keyValueSubmitDelimiter={config.keyValueSubmitDelimiter}
 					selectedBadges={cell.table.getState().globalFilter}
