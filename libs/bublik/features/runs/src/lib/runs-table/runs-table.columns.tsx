@@ -20,6 +20,20 @@ import { DatesHeader, ColumnDates, RunLinks, ColumnSummary } from './columns';
 export const METADATA_COLUMN_ID = 'Metadata';
 /** The column the run's number is drawn above. */
 export const DATES_COLUMN_ID = 'Dates';
+export const IMPORTANT_TAGS_COLUMN_ID = 'important_tags';
+
+/** How the runs list lays out its tags, set from the `runs-*` Beta flags. */
+export interface RunsColumnsLayout {
+	/**
+	 * Show the important tags first in the Tags column, highlighted, instead
+	 * of in a column of their own (which the table then hides).
+	 */
+	importantTagsInTags: boolean;
+}
+
+export const DEFAULT_RUNS_COLUMNS_LAYOUT: RunsColumnsLayout = {
+	importantTagsInTags: false
+};
 
 declare module '@tanstack/react-table' {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -27,7 +41,15 @@ declare module '@tanstack/react-table' {
 		className?: string;
 		headerClassName?: string;
 	}
+
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	interface TableMeta<TData extends RowData> {
+		runsLayout?: RunsColumnsLayout;
+	}
 }
+
+const layoutOf = (cell: CellContext<RunsData, unknown>): RunsColumnsLayout =>
+	cell.table.options.meta?.runsLayout ?? DEFAULT_RUNS_COLUMNS_LAYOUT;
 
 const onGlobalFilter =
 	(cell: CellContext<RunsData, unknown>) => (badge: BadgeListItem) => {
@@ -138,7 +160,7 @@ export const columns: ColumnDef<RunsData>[] = [
 		meta: { headerClassName: 'pl-1.5' }
 	},
 	{
-		id: 'important_tags',
+		id: IMPORTANT_TAGS_COLUMN_ID,
 		header: 'Important Tags',
 		accessorFn: (data) =>
 			data.important_tags.map((badge) => ({ payload: badge })),
@@ -180,9 +202,22 @@ export const columns: ColumnDef<RunsData>[] = [
 		header: 'Tags',
 		accessorFn: (data) => data.relevant_tags.map((tag) => ({ payload: tag })),
 		cell: (cell) => {
+			const { importantTagsInTags } = layoutOf(cell);
+			const badges = cell.getValue<BadgeListItem[]>();
+
 			return (
 				<BadgeList
-					badges={cell.getValue<BadgeListItem[]>()}
+					badges={
+						importantTagsInTags
+							? [
+									...cell.row.original.important_tags.map((tag) => ({
+										payload: tag,
+										isImportant: true
+									})),
+									...badges
+							  ]
+							: badges
+					}
 					keyValueDisplayDelimiter={config.keyValueDisplayDelimiter}
 					keyValueSubmitDelimiter={config.keyValueSubmitDelimiter}
 					selectedBadges={cell.table.getState().globalFilter}
