@@ -24,6 +24,8 @@ export interface SelectionPopoverComponentProps {
 	onResetClick: () => void;
 	onCompareClick?: () => void;
 	onMultipleClick?: () => void;
+	/** Drawn beside the list's title, where the page lists runs to pick. */
+	selectAll?: ReactNode;
 }
 
 function SelectionPopover(props: SelectionPopoverComponentProps) {
@@ -32,7 +34,8 @@ function SelectionPopover(props: SelectionPopoverComponentProps) {
 		renderItem,
 		onResetClick,
 		onCompareClick,
-		onMultipleClick
+		onMultipleClick,
+		selectAll
 	} = props;
 
 	const hasSelection = compareIds.length > 0;
@@ -75,6 +78,7 @@ function SelectionPopover(props: SelectionPopoverComponentProps) {
 			<SelectionPopoverBody>
 				<SelectedResultList
 					label="Selected Runs"
+					action={selectAll}
 					ids={compareIds}
 					renderItem={renderItem}
 				/>
@@ -154,18 +158,24 @@ export interface SelectedResultListProps {
 	label: string;
 	ids: string[];
 	renderItem: (runId: string) => ReactNode;
+	/** Drawn at the right of the label. */
+	action?: ReactNode;
 }
 
 function SelectedResultList({
 	ids,
 	label,
-	renderItem
+	renderItem,
+	action
 }: SelectedResultListProps) {
 	return (
 		<div className="flex flex-col gap-2">
-			<span className="text-[0.875rem] leading-[1.125rem] font-semibold">
-				{label}
-			</span>
+			<div className="flex items-center justify-between gap-2">
+				<span className="text-[0.875rem] leading-[1.125rem] font-semibold">
+					{label}
+				</span>
+				{action}
+			</div>
 			<ul className="flex flex-col gap-2">
 				{ids.map((id) => (
 					<li key={id}>{renderItem(id)}</li>
