@@ -6,13 +6,13 @@ import {
 	DialogContent,
 	DialogTrigger,
 	Icon,
-	Tooltip,
-	toast
+	Tooltip
 } from '@/shared/tailwind-ui';
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
 
 import { useDashboardTvMode } from '../hooks';
 import { LayoutHandlerContainer } from '../layout-handler';
+import { TvScreenContext } from './tv-screen-context';
 
 export const TvModeContainer = () => {
 	const { setIsTvModeEnabled, isTvModeEnabled } = useDashboardTvMode();
@@ -21,13 +21,6 @@ export const TvModeContainer = () => {
 		trackEvent(analyticsEventNames.dashboardTvModeToggle, {
 			enabled: open
 		});
-
-		if (open) {
-			toast.info('To leave TV mode press ESC', {
-				position: 'top-center',
-				className: 'pointer-events-none'
-			});
-		}
 
 		setIsTvModeEnabled(open);
 	};
@@ -50,7 +43,9 @@ export const TvModeContainer = () => {
 				    scroller insets its sticky area and the table's sticky header
 				    would float 8px below the top with rows scrolling through. */}
 				<div className="p-2">
-					<LayoutHandlerContainer />
+					<TvScreenContext.Provider value={true}>
+						<LayoutHandlerContainer />
+					</TvScreenContext.Provider>
 				</div>
 			</DialogContent>
 		</Dialog>
