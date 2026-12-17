@@ -47,6 +47,16 @@ function SelectionPopover(props: SelectionPopoverComponentProps) {
 		resetOpenState();
 		onResetClick();
 	};
+	// The runs open on another page: the list folds into its pill, out of
+	// their way.
+	const handleMultipleClick = () => {
+		onOpenChange(false);
+		onMultipleClick?.();
+	};
+	const handleCompareClick = () => {
+		onOpenChange(false);
+		onCompareClick?.();
+	};
 
 	return (
 		<SelectionPopoverLayout
@@ -74,7 +84,7 @@ function SelectionPopover(props: SelectionPopoverComponentProps) {
 					{compareIds.length >= 2 ? (
 						<LinkWithProject
 							className="w-full relative inline-flex items-center justify-center transition-all appearance-none select-none whitespace-nowrap text-white bg-primary py-1 px-3 text-[0.875rem] font-medium leading-[1.5rem] rounded-lg border-[3px] border-transparent gap-2 hover:border-ring-primary"
-							onClick={onMultipleClick}
+							onClick={handleMultipleClick}
 							to={{
 								pathname: '/multiple',
 								search: new URLSearchParams(
@@ -100,7 +110,7 @@ function SelectionPopover(props: SelectionPopoverComponentProps) {
 					{compareIds.length === 2 ? (
 						<LinkWithProject
 							className="w-full relative inline-flex items-center justify-center transition-all appearance-none select-none whitespace-nowrap text-white bg-primary py-1 px-3 text-[0.875rem] font-medium leading-[1.5rem] rounded-lg border-[3px] border-transparent gap-2 hover:border-ring-primary"
-							onClick={onCompareClick}
+							onClick={handleCompareClick}
 							to={{
 								pathname: '/compare',
 								search: `left=${compareIds[0]}&right=${compareIds[1]}`
