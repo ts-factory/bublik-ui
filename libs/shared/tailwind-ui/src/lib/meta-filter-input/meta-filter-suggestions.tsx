@@ -43,13 +43,15 @@ interface MetaFilterSuggestionListProps {
 	onPick: (row: MetaFilterSuggestionRow) => void;
 }
 
+const HINT = 'inline-flex items-center gap-1 whitespace-nowrap';
+
 function getSuggestionOptionId(listId: string, index: number): string {
 	return `${listId}-option-${index}`;
 }
 
 function Kbd({ children }: { children: ReactNode }) {
 	return (
-		<kbd className="mr-1 inline-block min-w-[18px] rounded border border-b-2 border-border-input px-1 py-px text-center font-mono text-[10px] font-medium not-italic text-text-secondary">
+		<kbd className="inline-block min-w-[18px] rounded border border-b-2 border-border-input px-1 py-px text-center font-mono text-[10px] font-medium not-italic text-text-secondary">
 			{children}
 		</kbd>
 	);
@@ -125,7 +127,9 @@ function MetaFilterSuggestionList({
 
 	return (
 		<PopoverContent
-			className="z-[60] w-[var(--radix-popover-trigger-width)] overflow-hidden rounded-lg bg-bg-elevated p-0 shadow-popover"
+			// At least wide enough for the hints below on one line, and so for a
+			// revision in full; never wider than the window.
+			className="z-[60] w-[max(var(--radix-popover-trigger-width),36rem)] max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg bg-bg-elevated p-0 shadow-popover"
 			align="start"
 			sideOffset={6}
 			onOpenAutoFocus={(event) => event.preventDefault()}
@@ -203,9 +207,12 @@ function MetaFilterSuggestionList({
 												<Highlighted text={row.text} query={query} />
 											</span>
 										) : (
+											// One line: a flex box here would make each piece of the
+											// highlighted text its own column and wrap them apart.
 											<span
+												title={row.text}
 												className={cn(
-													'inline-flex min-w-0 items-center rounded border border-transparent bg-badge-0 px-2 py-0.5 text-xs font-medium leading-[1.125rem] text-text-secondary [overflow-wrap:anywhere]',
+													'block min-w-0 truncate rounded border border-transparent bg-badge-0 px-2 py-0.5 text-xs font-medium leading-[1.125rem] text-text-secondary',
 													row.className
 												)}
 											>
@@ -238,35 +245,38 @@ function MetaFilterSuggestionList({
 					</li>
 				) : null}
 			</ul>
-			<div className="flex flex-wrap gap-3 border-t border-border-primary px-3 py-2 text-xs text-text-menu">
+			{/* Each hint centres its keys on its text, and the hints centre on one
+			    another: a key's border makes its line taller than plain text. */}
+			<div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border-primary px-3 py-2 text-xs text-text-menu">
 				{isExpression ? (
 					<>
-						<span>
+						<span className={HINT}>
 							<Kbd>Tab</Kbd>insert at caret
 						</span>
-						<span>
+						<span className={HINT}>
 							<Kbd>↵</Kbd>add expression
 						</span>
-						<span>
+						<span className={HINT}>
 							<Kbd>↑↓</Kbd>choose, <Kbd>↵</Kbd>insert it
 						</span>
-						<span>
+						<span className={HINT}>
 							<Kbd>Esc</Kbd>close
 						</span>
 						{scopeNote ? <span className="basis-full">{scopeNote}</span> : null}
 					</>
 				) : (
 					<>
-						<span>
+						<span className={HINT}>
 							<Kbd>↵</Kbd>add / remove chip
 						</span>
-						<span>
+						<span className={HINT}>
 							<Kbd>↑↓</Kbd>move
 						</span>
-						<span>
+						<span className={HINT}>
 							<Kbd>⌫</Kbd>remove last chip
 						</span>
-						<span>
+						{/* Not a key of this list, but the way out of it: kept apart. */}
+						<span className={cn(HINT, 'ml-auto')}>
 							Type{' '}
 							<code className="rounded bg-badge-0 px-1 font-mono text-text-primary">
 								&amp; | ! ( )
