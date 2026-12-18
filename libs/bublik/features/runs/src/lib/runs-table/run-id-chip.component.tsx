@@ -24,6 +24,10 @@ interface RunIdChipProps {
  * The run's number on the row's top border over the Dates column, in the
  * sidebar's key chip face. A click copies the bare number. The chip sits on
  * an opaque backing so the row's border does not show through its wash.
+ *
+ * The button is a flex box: as a block, its line box would set the inline
+ * badge on the text baseline, below the row's border, where the comment chip
+ * is centred on it.
  */
 function RunIdChip({ runId, overHeader }: RunIdChipProps) {
 	const [, copy] = useCopyToClipboard();
@@ -47,7 +51,7 @@ function RunIdChip({ runId, overHeader }: RunIdChipProps) {
 				aria-label={`Copy run ID ${runId}`}
 				data-testid="run-id-chip"
 				className={cn(
-					'group absolute -top-2.5 left-1 rounded bg-bg-primary',
+					'group absolute -top-2.5 left-1 flex rounded bg-bg-primary',
 					'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20',
 					rowCornerLayer(overHeader)
 				)}
