@@ -7,8 +7,8 @@ function RunRunning() {
 			<div>
 				<h1 className="text-2xl font-bold">Run is in progress</h1>
 				<p className="mt-1 text-xl">
-					Due to current technical limitations, logs will only be available once
-					the entire run — including all tests — has completed.
+					This log has not been published yet. The page is refreshed while the
+					run is going, the log appears here once it is published.
 				</p>
 			</div>
 		</div>

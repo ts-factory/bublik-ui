@@ -17,7 +17,8 @@ import {
 } from '@/shared/tailwind-ui';
 import {
 	useGetRunDetailsQuery,
-	useGetTreeByRunIdQuery
+	useGetTreeByRunIdQuery,
+	useLiveRunRefresh
 } from '@/services/bublik-api';
 import { LogAttachmentsContainer } from '@/bublik/features/log-artifacts';
 import { NewBugContainer } from '@/bublik/features/log-preview-drawer';
@@ -78,6 +79,7 @@ function LogFeature(props: LogFeatureProps) {
 	useLogTitle();
 
 	const { runId, children, isTreeShown } = props;
+	useLiveRunRefresh(runId);
 	const { isLegacyLog, toggleLog } = useIsLogLegacy();
 	const { focusId, page, mode } = useLogPage();
 	const location = useLocation();

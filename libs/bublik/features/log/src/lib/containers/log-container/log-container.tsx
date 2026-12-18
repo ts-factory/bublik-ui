@@ -7,7 +7,8 @@ import {
 	useGetLogJsonQuery,
 	useGetLogUrlByResultIdQuery,
 	useGetRunDetailsQuery,
-	useGetTreeByRunIdQuery
+	useGetTreeByRunIdQuery,
+	useLiveRunRefresh
 } from '@/services/bublik-api';
 import {
 	LogTableContext,
@@ -212,18 +213,22 @@ const JsonLog = (props: JsonLogProps) => {
 			: { id: focusId }
 		: skipToken;
 
-	const { data, isLoading, isFetching, error } = useGetLogJsonQuery(idToFetch);
+	const { data, currentData, isLoading, isFetching, error } =
+		useGetLogJsonQuery(idToFetch);
 	const {
 		data: details,
 		isLoading: detailsLoading,
 		error: detailsError
 	} = useGetRunDetailsQuery(runId ?? skipToken);
+	useLiveRunRefresh(runId);
 
 	if (isLoading || detailsLoading) {
 		return <SessionLoading />;
 	}
 
-	if (details?.conclusion === RUN_STATUS.Running) {
+	// A run that is still going publishes its logs as it goes: only a log
+	// that is not there yet is replaced with a notice
+	if (details?.conclusion === RUN_STATUS.Running && (error || !data)) {
 		return (
 			<div className="flex justify-center items-center w-full h-full">
 				<RunRunning />
@@ -239,10 +244,14 @@ const JsonLog = (props: JsonLogProps) => {
 		return <LogFrameEmpty />;
 	}
 
+	// Fetching the same log again (a run that is still going) must not
+	// remount it: that would drop the scroll position and what is expanded
+	const isSwitching = isFetching && !currentData;
+
 	return (
 		<div
-			key={`${runId}_${focusId}_${page}_${isFetching}`}
-			className={cn(isFetching && 'opacity-40 pointer-events-none', 'p-4')}
+			key={`${runId}_${focusId}_${page}_${isSwitching}`}
+			className={cn(isSwitching && 'opacity-40 pointer-events-none', 'p-4')}
 		>
 			<LogMetaContextProvider runDetails={details}>
 				<SessionRoot root={data} />

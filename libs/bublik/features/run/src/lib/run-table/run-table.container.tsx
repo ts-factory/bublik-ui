@@ -1,6 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* SPDX-FileCopyrightText: 2021-2023 OKTET Labs Ltd. */
-import { bublikAPI, useGetRunDetailsQuery } from '@/services/bublik-api';
+import {
+	bublikAPI,
+	useGetRunDetailsQuery,
+	useLiveRunRefresh
+} from '@/services/bublik-api';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
 import { useUserPreferences } from '@/bublik/features/user-preferences';
@@ -26,6 +30,7 @@ export interface RunTableContainerProps {
 
 export const RunTableContainer = ({ runId }: RunTableContainerProps) => {
 	useRunPageName({ runId });
+	useLiveRunRefresh(Array.isArray(runId) ? undefined : runId);
 
 	const { globalRequirements } = useGlobalRequirements();
 	const { userPreferences } = useUserPreferences();
