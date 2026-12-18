@@ -14,6 +14,7 @@ import { parseDetailDate } from '@/shared/utils';
 import { useRunsSelection } from '../hooks';
 import { useRunsSidebarState } from '../sidebar';
 import { RUNS_SELECTION_POPOVER_STORAGE_KEY } from './selection-popover.constants';
+import { SelectAllRunsContainer } from './select-all-runs.container';
 import {
 	SelectedResultItem,
 	SelectionPopover
@@ -131,9 +132,13 @@ export const SelectionPopoverContainer = () => {
 		});
 	};
 
+	// The runs list is where runs are picked, by its filter.
+	const isRunsPage = !!matchPath('/runs', location.pathname);
+
 	return (
 		<SelectionPopover
 			compareIds={compareIds}
+			selectAll={isRunsPage ? <SelectAllRunsContainer /> : undefined}
 			onResetClick={handleResetClick}
 			onCompareClick={handleCompareClick}
 			onMultipleClick={handleMultipleClick}

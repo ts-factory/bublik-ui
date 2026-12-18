@@ -250,6 +250,33 @@ export const useRunsSelection = () => {
 		[searchParams, selectedRunIds, setSearchParams]
 	);
 
+	/** Puts these runs in the selection, in place of the ones it holds. */
+	const setSelection = useCallback(
+		(runIds: string[]) => {
+			if (runIds.length === 0) {
+				resetSelectionPopoverOpenState(RUNS_SELECTION_POPOVER_STORAGE_KEY);
+			}
+
+			const newParams = updateSidebarStateSearchParams(
+				new URLSearchParams(searchParams),
+				(sidebarState) => {
+					setSidebarStateValue(
+						sidebarState,
+						RUNS_SIDEBAR_KEYS.SELECTED,
+						runIds.length ? runIds : null
+					);
+				}
+			);
+
+			if (!newParams) {
+				return;
+			}
+
+			setSearchParams(newParams, { replace: true });
+		},
+		[searchParams, setSearchParams]
+	);
+
 	return {
 		rowSelection,
 		compareIds,
@@ -257,6 +284,7 @@ export const useRunsSelection = () => {
 		resetSelect,
 		removeSelection,
 		addSelection,
-		replaceSelection
+		replaceSelection,
+		setSelection
 	};
 };
