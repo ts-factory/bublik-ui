@@ -34,6 +34,8 @@ const hasLegendItemValue = (item: LegendItem): boolean => {
 export interface LegendItemsContent {
 	/** The issue's badge; without it the issue reads as its bare id. */
 	issue?: ReactNode;
+	/** The date item as a control; without it the range reads as text. */
+	date?: ReactNode;
 }
 
 export const getLegendItems = (
@@ -57,7 +59,8 @@ export const getLegendItems = (
 			iconName: 'Calendar',
 			iconSize: 24,
 			label: 'Date',
-			value: formattedDate
+			value: formattedDate,
+			element: content.date
 		},
 		{
 			iconName: 'HashSymbol',
