@@ -618,6 +618,10 @@ function ResultRow(props: ResultRowProps) {
 				const holdsToggle = hasParameters
 					? cell.column.id === COLUMN_ID.PARAMETERS
 					: isLastCell;
+				// The baseline toggle shows while the row is hovered, and stays,
+				// pressed, while it is the baseline.
+				const trayToggle =
+					holdsToggle && (isReferenceDiffRow || (hovered && !!toggleReference));
 
 				return (
 					<div
@@ -678,15 +682,13 @@ function ResultRow(props: ResultRowProps) {
 								className="pointer-events-none absolute inset-x-0 top-0 h-px"
 							/>
 						) : null}
-						{isFirstCell && isReferenceDiffRow ? (
-							<ReferenceRowBadge overHeader={marksOverHeader} />
-						) : null}
-						{holdsToggle && hovered && toggleReference ? (
-							<ReferenceRowButton
+						{trayToggle ? (
+							<ResultRowTray
 								isReference={isReferenceDiffRow}
-								onClick={toggleReference}
+								showToggle={trayToggle}
+								onToggleReference={toggleReference}
 								overHeader={marksOverHeader}
-								align={hasParameters ? 'start' : 'end'}
+								align={holdsToggle && !hasParameters ? 'end' : 'start'}
 							/>
 						) : null}
 					</div>
@@ -760,75 +762,124 @@ const ROW_CORNER_CHIP_CLASS =
 	'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-[0.02em] leading-[0.75rem] transition-colors';
 
 /**
- * Marks the row the other rows' parameters are compared against, and says
- * what that does, since the dimming is otherwise the only sign of it.
+ * Where a tray starts in its cell, so its first label lines up with the text
+ * of the badges below it. Every tray opens with a chip led by an icon, which
+ * puts its label 25px in (border, padding, the 12px icon and its gap), where
+ * a badge's sits 9px in past the cell's 4px padding: 12px before the cell
+ * lines up the text boxes. The letters need half a pixel less, as the
+ * label's smaller type leaves less space before its first one.
  */
-function ReferenceRowBadge({ overHeader }: { overHeader: boolean }) {
+const TRAY_START_CLASS = '-left-[0.71875rem]';
+
+interface ResultRowTrayProps {
+	/** The row is the baseline: its toggle shows, pressed, hovered or not. */
+	isReference: boolean;
+	/** Shows the baseline toggle; left out to show neither it nor its mark. */
+	showToggle: boolean;
+	/** Left out where the row cannot be made the baseline, or cleared. */
+	onToggleReference?: () => void;
+	overHeader: boolean;
+	/**
+	 * `start` lines its first label up with the text of the cell's badges,
+	 * `end` the tray with the row's end.
+	 */
+	align: 'start' | 'end';
+}
+
+/**
+ * The row's corner tray, over the parameters the baseline dims: the baseline
+ * toggle, shown while the row is hovered or is the baseline, and then
+ * followed by what the baseline does, since the dimming is otherwise the only
+ * sign of it.
+ */
+function ResultRowTray({
+	isReference,
+	showToggle,
+	onToggleReference,
+	overHeader,
+	align
+}: ResultRowTrayProps) {
 	return (
 		<span
-			// In line with the first cell's content, past the row's rounded corner.
 			className={cn(
 				ROW_CORNER_CLASS,
 				rowCornerLayer(overHeader),
-				'left-[26px]'
+				align === 'end' ? 'right-2' : TRAY_START_CLASS
 			)}
-			data-testid="result-reference-badge"
+			// A click between the chips is not a click on the row.
+			data-stop-row-click="true"
+			data-testid="result-row-tray"
 		>
-			<span
-				className={cn(ROW_CORNER_CHIP_CLASS, 'bg-badge-0 text-text-primary')}
-			>
-				Baseline
-			</span>
-			<span className="pr-1 text-[0.6875rem] font-medium leading-none text-text-menu">
-				Parameters that match it are dimmed
-			</span>
+			{showToggle ? (
+				<ReferenceRowToggle
+					isReference={isReference}
+					onClick={onToggleReference}
+				/>
+			) : null}
+			{showToggle && isReference ? (
+				<span
+					className="pr-1 text-[0.6875rem] font-medium leading-none text-text-menu"
+					data-testid="result-reference-badge"
+				>
+					Matches dimmed
+				</span>
+			) : null}
 		</span>
 	);
 }
 
-interface ReferenceRowButtonProps {
+const ROW_CORNER_BUTTON_CLASS = cn(
+	ROW_CORNER_CHIP_CLASS,
+	'text-text-menu hover:bg-primary-wash hover:text-primary',
+	'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20'
+);
+
+interface ReferenceRowToggleProps {
 	isReference: boolean;
-	onClick: () => void;
-	overHeader: boolean;
-	/** `start` lines it up with the cell's content, `end` with the row's end. */
-	align: 'start' | 'end';
+	/** Left out, the chip only marks the baseline. */
+	onClick?: () => void;
 }
 
-/** Shown while the row is hovered: makes it the baseline, or clears it. */
-function ReferenceRowButton({
-	isReference,
-	onClick,
-	overHeader,
-	align
-}: ReferenceRowButtonProps) {
-	const baseline = isReference ? BASELINE_TOGGLE.clear : BASELINE_TOGGLE.set;
+/**
+ * The baseline toggle: "Use as baseline" until pressed, then, in the same
+ * place, the filled Baseline mark, which clears it. One chip that changes
+ * state under the pointer, so nothing around it moves when it is pressed.
+ */
+function ReferenceRowToggle({ isReference, onClick }: ReferenceRowToggleProps) {
+	const content = (
+		<>
+			<Icon name="SwapArrows" size={12} className="rotate-90" />
+			{isReference ? 'Baseline' : BASELINE_TOGGLE.set.label}
+		</>
+	);
+	const pressedClass = 'bg-badge-0 text-text-primary';
+
+	if (!onClick) {
+		return (
+			<span className={cn(ROW_CORNER_CHIP_CLASS, pressedClass)}>{content}</span>
+		);
+	}
+
+	const toggle = isReference ? BASELINE_TOGGLE.clear : BASELINE_TOGGLE.set;
 
 	return (
-		<Tooltip content={baseline.hint} disableHoverableContent>
+		<Tooltip
+			content={isReference ? `Click to clear. ${toggle.hint}` : toggle.hint}
+			disableHoverableContent
+		>
 			<button
 				type="button"
-				className={cn(
-					ROW_CORNER_CLASS,
-					rowCornerLayer(overHeader),
-					align === 'start' ? 'left-1' : 'right-2',
-					'group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20'
-				)}
+				className={cn(ROW_CORNER_BUTTON_CLASS, isReference && pressedClass)}
 				onClick={(event) => {
 					event.stopPropagation();
 					onClick();
 				}}
+				aria-pressed={isReference}
+				aria-label={toggle.label}
 				data-testid="result-reference-toggle"
 				data-state={isReference ? 'on' : 'off'}
 			>
-				<span
-					className={cn(
-						ROW_CORNER_CHIP_CLASS,
-						'text-text-menu group-hover:bg-primary-wash group-hover:text-primary'
-					)}
-				>
-					<Icon name="SwapArrows" size={12} className="rotate-90" />
-					{baseline.label}
-				</span>
+				{content}
 			</button>
 		</Tooltip>
 	);
