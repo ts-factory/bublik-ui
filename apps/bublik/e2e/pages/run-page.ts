@@ -429,13 +429,17 @@ class RunPage {
 
 	/**
 	 * Picks a result by a click on its row, clear of the badges and links that
-	 * filter or navigate instead. A click on a picked row drops it, so a picked
+	 * filter or navigate instead, and of the hover tray over its top edge: in
+	 * the bottom left corner. A click on a picked row drops it, so a picked
 	 * one is left alone.
 	 */
 	async selectResultCell(cell: Locator): Promise<void> {
 		await expect(cell).toBeVisible({ timeout: 30_000 });
 		if ((await cell.getAttribute('data-selected')) === null) {
-			await cell.click({ position: { x: 2, y: 2 } });
+			const box = await cell.boundingBox();
+			await cell.click({
+				position: { x: 2, y: Math.max(2, (box?.height ?? 0) - 3) }
+			});
 		}
 		await expect(cell).toHaveAttribute('data-selected', '');
 	}
@@ -463,13 +467,31 @@ class RunPage {
 		return drawer;
 	}
 
-	/** The result table offers no Classify button of its own: a picked row is classified. */
+	/** Opens the Classify drawer on a picked row, from the selection popover. */
 	async openClassify(table: Locator, index = 0): Promise<ClassifyDrawer> {
 		await this.selectResultCell(
 			this.resultCells(table, 'obtained-result').nth(index)
 		);
 
 		return this.classifySelection();
+	}
+
+	/**
+	 * Opens the Classify drawer on one row alone, from the Classify button
+	 * shown over its obtained result while the row is hovered.
+	 */
+	async openRowClassify(table: Locator, index = 0): Promise<ClassifyDrawer> {
+		const cell = this.resultCells(table, 'obtained-result').nth(index);
+		const trigger = cell.getByTestId('result-classify-toggle');
+
+		await expect(cell).toBeVisible({ timeout: 30_000 });
+		await cell.hover();
+		await expect(trigger).toBeVisible({ timeout: 15_000 });
+		await trigger.click();
+		const drawer = new ClassifyDrawer(this.page);
+		await drawer.expectOpen();
+
+		return drawer;
 	}
 
 	/** One stamp per issue under a result's verdicts; `display: contents`, so count them. */

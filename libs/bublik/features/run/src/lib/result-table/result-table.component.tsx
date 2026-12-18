@@ -30,6 +30,7 @@ import { createNextState } from '@reduxjs/toolkit';
 import { QueryParamConfig, useQueryParam, withDefault } from 'use-query-params';
 
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
+import { LoginRequired } from '@/bublik/features/auth';
 import { useIsSticky, useMount } from '@/shared/hooks';
 import {
 	type IssueCategory,
@@ -56,6 +57,7 @@ import {
 import {
 	BASELINE_TOGGLE,
 	CATEGORY_ORDER,
+	ClassifyResultDrawer,
 	CategoryBadge,
 	RESULT_CLASSIFICATION_META,
 	RESULT_CLASSIFICATION_ORDER,
@@ -579,6 +581,18 @@ function ResultRow(props: ResultRowProps) {
 	});
 
 	const [hovered, setHovered] = useState(false);
+	const classifiable = isClassifiable(row.original);
+	const classified = (row.original.issues?.length ?? 0) > 0;
+	// The drawer outlives the hover that showed its button, so it is the
+	// row's; mounted on first use, not for every row up front.
+	const [classifyOpen, setClassifyOpen] = useState(false);
+	const [classifyMounted, setClassifyMounted] = useState(false);
+
+	function openClassify() {
+		setClassifyMounted(true);
+		setClassifyOpen(true);
+	}
+
 	// A row's corner marks reach up over its top border, into the header's
 	// empty bottom edge whenever the row sits right under the header: the
 	// first row always, any row once the header pins and the rows scroll
@@ -607,10 +621,15 @@ function ResultRow(props: ResultRowProps) {
 	return (
 		<Fragment>
 			{row.getVisibleCells().map((cell, cellIdx, cellArr) => {
-				// The baseline toggle sits over the parameters it dims; without
-				// that column, at the row's end.
+				// The baseline mark and its toggle sit over the parameters the
+				// baseline dims; without that column, at the row's end. Classify
+				// sits over the result it classifies; without that column, with
+				// the baseline toggle.
 				const hasParameters = cellArr.some(
 					(c) => c.column.id === COLUMN_ID.PARAMETERS
+				);
+				const hasObtainedResult = cellArr.some(
+					(c) => c.column.id === COLUMN_ID.OBTAINED_RESULT
 				);
 				const className = cell.column.columnDef.meta?.['className'];
 				const isFirstCell = cellIdx === 0;
@@ -618,10 +637,15 @@ function ResultRow(props: ResultRowProps) {
 				const holdsToggle = hasParameters
 					? cell.column.id === COLUMN_ID.PARAMETERS
 					: isLastCell;
+				const holdsClassify = hasObtainedResult
+					? cell.column.id === COLUMN_ID.OBTAINED_RESULT
+					: holdsToggle;
 				// The baseline toggle shows while the row is hovered, and stays,
 				// pressed, while it is the baseline.
 				const trayToggle =
 					holdsToggle && (isReferenceDiffRow || (hovered && !!toggleReference));
+				const trayClassify =
+					holdsClassify && hovered && classifiable ? openClassify : undefined;
 
 				return (
 					<div
@@ -640,7 +664,7 @@ function ResultRow(props: ResultRowProps) {
 							'px-1 pt-3 pb-2 bg-bg-primary text-text-primary text-[0.75rem] leading-[1.125rem] font-medium',
 							'flex items-start whitespace-pre-wrap',
 							// The row's corner marks hang off its first and last cells.
-							(isFirstCell || holdsToggle) && 'relative',
+							(isFirstCell || holdsToggle || holdsClassify) && 'relative',
 							'bg-primary-wash transition-colors',
 							// A picked row and the reference row are both outlined; the
 							// picked one is tinted too, so it still reads when it is both.
@@ -682,11 +706,13 @@ function ResultRow(props: ResultRowProps) {
 								className="pointer-events-none absolute inset-x-0 top-0 h-px"
 							/>
 						) : null}
-						{trayToggle ? (
+						{trayToggle || trayClassify ? (
 							<ResultRowTray
 								isReference={isReferenceDiffRow}
 								showToggle={trayToggle}
 								onToggleReference={toggleReference}
+								onClassify={trayClassify}
+								classified={classified}
 								overHeader={marksOverHeader}
 								align={holdsToggle && !hasParameters ? 'end' : 'start'}
 							/>
@@ -694,6 +720,16 @@ function ResultRow(props: ResultRowProps) {
 					</div>
 				);
 			})}
+			{classifyMounted ? (
+				<ClassifyResultDrawer
+					open={classifyOpen}
+					onOpenChange={setClassifyOpen}
+					resultId={row.original.result_id}
+					runId={row.original.run_id}
+					projectId={row.original.project_id}
+					classified={classified}
+				/>
+			) : null}
 		</Fragment>
 	);
 }
@@ -777,6 +813,10 @@ interface ResultRowTrayProps {
 	showToggle: boolean;
 	/** Left out where the row cannot be made the baseline, or cleared. */
 	onToggleReference?: () => void;
+	/** Left out while the row is not hovered, or when it cannot be classified. */
+	onClassify?: () => void;
+	/** The result already carries a stamp: Classify adds another. */
+	classified: boolean;
 	overHeader: boolean;
 	/**
 	 * `start` lines its first label up with the text of the cell's badges,
@@ -786,15 +826,18 @@ interface ResultRowTrayProps {
 }
 
 /**
- * The row's corner tray, over the parameters the baseline dims: the baseline
- * toggle, shown while the row is hovered or is the baseline, and then
- * followed by what the baseline does, since the dimming is otherwise the only
- * sign of it.
+ * A corner tray of the row. Over the parameters the baseline dims: the
+ * baseline toggle, shown while the row is hovered or is the baseline, and
+ * then followed by what the baseline does, since the dimming is otherwise the
+ * only sign of it. Over the obtained result, while the row is hovered:
+ * Classify.
  */
 function ResultRowTray({
 	isReference,
 	showToggle,
 	onToggleReference,
+	onClassify,
+	classified,
 	overHeader,
 	align
 }: ResultRowTrayProps) {
@@ -822,6 +865,9 @@ function ResultRowTray({
 				>
 					Matches dimmed
 				</span>
+			) : null}
+			{onClassify ? (
+				<ClassifyRowButton classified={classified} onClick={onClassify} />
 			) : null}
 		</span>
 	);
@@ -881,6 +927,44 @@ function ReferenceRowToggle({ isReference, onClick }: ReferenceRowToggleProps) {
 				{content}
 			</button>
 		</Tooltip>
+	);
+}
+
+interface ClassifyRowButtonProps {
+	classified: boolean;
+	onClick: () => void;
+}
+
+/** Opens the Classify drawer on the row's result alone. */
+function ClassifyRowButton({ classified, onClick }: ClassifyRowButtonProps) {
+	return (
+		<LoginRequired message="Log in to classify results">
+			<Tooltip
+				content={
+					classified
+						? 'Add another classification to this result.'
+						: 'Record why this result failed, under an issue.'
+				}
+				disableHoverableContent
+			>
+				<button
+					type="button"
+					className={ROW_CORNER_BUTTON_CLASS}
+					onClick={(event) => {
+						event.stopPropagation();
+						onClick();
+					}}
+					data-testid="result-classify-toggle"
+					data-classified={classified ? '' : undefined}
+				>
+					<Icon
+						name={classified ? 'TriangleCheckmark' : 'TriangleExclamationMark'}
+						size={12}
+					/>
+					Classify
+				</button>
+			</Tooltip>
+		</LoginRequired>
 	);
 }
 
