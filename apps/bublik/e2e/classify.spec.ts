@@ -3,7 +3,7 @@
 /* eslint-disable playwright/expect-expect */
 import { test } from './support/test';
 import { expect } from '@playwright/test';
-import type { APIRequestContext, Page } from '@playwright/test';
+import type { APIRequestContext, Locator, Page } from '@playwright/test';
 
 import type { ClassifyDrawer } from './pages/classify-drawer';
 import { IssueRulesPage } from './pages/issue-rules-page';
@@ -256,6 +256,54 @@ test.describe('Classify drawer', () => {
 			await and('I close the drawer without classifying', () =>
 				opened.drawer.close()
 			);
+		}
+	);
+
+	test(
+		"A result row's own Classify button classifies that result alone",
+		{ tag: ['@issues', '@needs-nok'] },
+		async ({ page, request }) => {
+			const runPage = new RunPage(page);
+			let failing!: ClassifiableResult;
+			let table!: Locator;
+			let drawer!: ClassifyDrawer;
+
+			await given(
+				'I open the result table of a failing test of the fixture run',
+				async () => {
+					failing = await claimFailingResult(
+						request,
+						`classify ${test.info().title}`
+					);
+					await runPage.goto(failing.run.runId);
+					await runPage.expectLoaded(failing.run.expectedRun.name);
+					table = await runPage.openResultTableAt(
+						failing.path.slice(0, -1),
+						failing.testName
+					);
+				}
+			);
+			await when(
+				'I hover a failing result and press Classify in its row',
+				async () => {
+					drawer = await runPage.openRowClassify(
+						table,
+						await runPage.resultIndexOf(table, failing.resultId)
+					);
+				}
+			);
+			await then('the Classify drawer opens on that one result', () =>
+				drawer.expectRunSpan(1, 1)
+			);
+			await and('the result is not picked', async () => {
+				await expect(
+					runPage.resultCellOf(table, failing.resultId)
+				).not.toHaveAttribute('data-selected', '');
+				await expect(page.getByTestId('results-selection-toggle')).toHaveCount(
+					0
+				);
+			});
+			await and('I close the drawer without classifying', () => drawer.close());
 		}
 	);
 

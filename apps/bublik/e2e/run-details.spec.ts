@@ -1875,11 +1875,13 @@ test.describe('Run Details Page (signed out)', () => {
 			await when('I pick its first result', () =>
 				runPage.selectResultCell(runPage.selectableResultCells(table).first())
 			);
-			// In the selection popover: the result table has no Classify of its own.
-			const classify = page.getByRole('button', {
-				name: 'Log in to classify results',
-				exact: true
-			});
+			// The selection popover's, not the hovered row's own Classify.
+			const classify = page
+				.getByRole('button', {
+					name: 'Log in to classify results',
+					exact: true
+				})
+				.filter({ has: page.getByTestId('bulk-classify-trigger') });
 			await then('the Classify action is disabled with a hint to log in', () =>
 				expect(classify).toHaveText(/Classify/, { timeout: 30_000 })
 			);

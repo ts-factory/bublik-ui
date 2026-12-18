@@ -34,6 +34,14 @@ Feature: Classify drawer
     And I close the drawer without classifying
 
   @issues @needs-nok
+  Scenario: A result row's own Classify button classifies that result alone
+    Given I open the result table of a failing test of the fixture run
+    When I hover a failing result and press Classify in its row
+    Then the Classify drawer opens on that one result
+    And the result is not picked
+    And I close the drawer without classifying
+
+  @issues @needs-nok
   Scenario: Results picked in one run are not selected in another run
     Given I pick a failing result of the fixture run
     When I open another run
