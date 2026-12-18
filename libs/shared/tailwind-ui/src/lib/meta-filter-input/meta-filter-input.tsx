@@ -1171,11 +1171,8 @@ const MetaFilterInput = forwardRef<HTMLDivElement, MetaFilterInputProps>(
 											</button>
 										</Tooltip>
 									) : (
-										<span
-											className={
-												isRow ? 'min-w-0 truncate' : '[overflow-wrap:anywhere]'
-											}
-										>
+										// One line open or closed; the whole value is in the title.
+										<span title={chipLabel} className="min-w-0 truncate">
 											{chipLabel}
 										</span>
 									)}
