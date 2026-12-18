@@ -30,6 +30,7 @@ import { createNextState } from '@reduxjs/toolkit';
 import { QueryParamConfig, useQueryParam, withDefault } from 'use-query-params';
 
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
+import { LoginRequired } from '@/bublik/features/auth';
 import { useIsSticky, useMount } from '@/shared/hooks';
 import {
 	type IssueCategory,
@@ -56,6 +57,7 @@ import {
 import {
 	BASELINE_TOGGLE,
 	CATEGORY_ORDER,
+	ClassifyResultDrawer,
 	CategoryBadge,
 	RESULT_CLASSIFICATION_META,
 	RESULT_CLASSIFICATION_ORDER,
@@ -579,6 +581,18 @@ function ResultRow(props: ResultRowProps) {
 	});
 
 	const [hovered, setHovered] = useState(false);
+	const classifiable = isClassifiable(row.original);
+	const classified = (row.original.issues?.length ?? 0) > 0;
+	// The drawer outlives the hover that showed its button, so it is the
+	// row's; mounted on first use, not for every row up front.
+	const [classifyOpen, setClassifyOpen] = useState(false);
+	const [classifyMounted, setClassifyMounted] = useState(false);
+
+	function openClassify() {
+		setClassifyMounted(true);
+		setClassifyOpen(true);
+	}
+
 	// A row's corner marks reach up over its top border, into the header's
 	// empty bottom edge whenever the row sits right under the header: the
 	// first row always, any row once the header pins and the rows scroll
@@ -607,10 +621,15 @@ function ResultRow(props: ResultRowProps) {
 	return (
 		<Fragment>
 			{row.getVisibleCells().map((cell, cellIdx, cellArr) => {
-				// The baseline toggle sits over the parameters it dims; without
-				// that column, at the row's end.
+				// The baseline mark and its toggle sit over the parameters the
+				// baseline dims; without that column, at the row's end. Classify
+				// sits over the result it classifies; without that column, with
+				// the baseline toggle.
 				const hasParameters = cellArr.some(
 					(c) => c.column.id === COLUMN_ID.PARAMETERS
+				);
+				const hasObtainedResult = cellArr.some(
+					(c) => c.column.id === COLUMN_ID.OBTAINED_RESULT
 				);
 				const className = cell.column.columnDef.meta?.['className'];
 				const isFirstCell = cellIdx === 0;
@@ -618,6 +637,15 @@ function ResultRow(props: ResultRowProps) {
 				const holdsToggle = hasParameters
 					? cell.column.id === COLUMN_ID.PARAMETERS
 					: isLastCell;
+				const holdsClassify = hasObtainedResult
+					? cell.column.id === COLUMN_ID.OBTAINED_RESULT
+					: holdsToggle;
+				// The baseline toggle shows while the row is hovered, and stays,
+				// pressed, while it is the baseline.
+				const trayToggle =
+					holdsToggle && (isReferenceDiffRow || (hovered && !!toggleReference));
+				const trayClassify =
+					holdsClassify && hovered && classifiable ? openClassify : undefined;
 
 				return (
 					<div
@@ -636,7 +664,7 @@ function ResultRow(props: ResultRowProps) {
 							'px-1 pt-3 pb-2 bg-bg-primary text-text-primary text-[0.75rem] leading-[1.125rem] font-medium',
 							'flex items-start whitespace-pre-wrap',
 							// The row's corner marks hang off its first and last cells.
-							(isFirstCell || holdsToggle) && 'relative',
+							(isFirstCell || holdsToggle || holdsClassify) && 'relative',
 							'bg-primary-wash transition-colors',
 							// A picked row and the reference row are both outlined; the
 							// picked one is tinted too, so it still reads when it is both.
@@ -678,20 +706,30 @@ function ResultRow(props: ResultRowProps) {
 								className="pointer-events-none absolute inset-x-0 top-0 h-px"
 							/>
 						) : null}
-						{isFirstCell && isReferenceDiffRow ? (
-							<ReferenceRowBadge overHeader={marksOverHeader} />
-						) : null}
-						{holdsToggle && hovered && toggleReference ? (
-							<ReferenceRowButton
+						{trayToggle || trayClassify ? (
+							<ResultRowTray
 								isReference={isReferenceDiffRow}
-								onClick={toggleReference}
+								showToggle={trayToggle}
+								onToggleReference={toggleReference}
+								onClassify={trayClassify}
+								classified={classified}
 								overHeader={marksOverHeader}
-								align={hasParameters ? 'start' : 'end'}
+								align={holdsToggle && !hasParameters ? 'end' : 'start'}
 							/>
 						) : null}
 					</div>
 				);
 			})}
+			{classifyMounted ? (
+				<ClassifyResultDrawer
+					open={classifyOpen}
+					onOpenChange={setClassifyOpen}
+					resultId={row.original.result_id}
+					runId={row.original.run_id}
+					projectId={row.original.project_id}
+					classified={classified}
+				/>
+			) : null}
 		</Fragment>
 	);
 }
@@ -760,77 +798,173 @@ const ROW_CORNER_CHIP_CLASS =
 	'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-[0.02em] leading-[0.75rem] transition-colors';
 
 /**
- * Marks the row the other rows' parameters are compared against, and says
- * what that does, since the dimming is otherwise the only sign of it.
+ * Where a tray starts in its cell, so its first label lines up with the text
+ * of the badges below it. Every tray opens with a chip led by an icon, which
+ * puts its label 25px in (border, padding, the 12px icon and its gap), where
+ * a badge's sits 9px in past the cell's 4px padding: so the tray starts 12px
+ * before the cell, and the icon hangs out to the left.
  */
-function ReferenceRowBadge({ overHeader }: { overHeader: boolean }) {
+const TRAY_START_CLASS = '-left-3';
+
+interface ResultRowTrayProps {
+	/** The row is the baseline: its toggle shows, pressed, hovered or not. */
+	isReference: boolean;
+	/** Shows the baseline toggle; left out to show neither it nor its mark. */
+	showToggle: boolean;
+	/** Left out where the row cannot be made the baseline, or cleared. */
+	onToggleReference?: () => void;
+	/** Left out while the row is not hovered, or when it cannot be classified. */
+	onClassify?: () => void;
+	/** The result already carries a stamp: Classify adds another. */
+	classified: boolean;
+	overHeader: boolean;
+	/**
+	 * `start` lines its first label up with the text of the cell's badges,
+	 * `end` the tray with the row's end.
+	 */
+	align: 'start' | 'end';
+}
+
+/**
+ * A corner tray of the row. Over the parameters the baseline dims: the
+ * baseline toggle, shown while the row is hovered or is the baseline, and
+ * then followed by what the baseline does, since the dimming is otherwise the
+ * only sign of it. Over the obtained result, while the row is hovered:
+ * Classify.
+ */
+function ResultRowTray({
+	isReference,
+	showToggle,
+	onToggleReference,
+	onClassify,
+	classified,
+	overHeader,
+	align
+}: ResultRowTrayProps) {
 	return (
 		<span
-			// In line with the first cell's content, past the row's rounded corner.
 			className={cn(
 				ROW_CORNER_CLASS,
 				rowCornerLayer(overHeader),
-				'left-[26px]'
+				align === 'end' ? 'right-2' : TRAY_START_CLASS
 			)}
-			data-testid="result-reference-badge"
+			// A click between the chips is not a click on the row.
+			data-stop-row-click="true"
+			data-testid="result-row-tray"
 		>
-			<span
-				className={cn(ROW_CORNER_CHIP_CLASS, 'bg-badge-0 text-text-primary')}
-			>
-				Baseline
-			</span>
-			<span className="pr-1 text-[0.6875rem] font-medium leading-none text-text-menu">
-				Parameters that match it are dimmed
-			</span>
+			{showToggle ? (
+				<ReferenceRowToggle
+					isReference={isReference}
+					onClick={onToggleReference}
+				/>
+			) : null}
+			{showToggle && isReference ? (
+				<span
+					className="pr-1 text-[0.6875rem] font-medium leading-none text-text-menu"
+					data-testid="result-reference-badge"
+				>
+					Matches dimmed
+				</span>
+			) : null}
+			{onClassify ? (
+				<ClassifyRowButton classified={classified} onClick={onClassify} />
+			) : null}
 		</span>
 	);
 }
 
-interface ReferenceRowButtonProps {
+const ROW_CORNER_BUTTON_CLASS = cn(
+	ROW_CORNER_CHIP_CLASS,
+	'text-text-menu hover:bg-primary-wash hover:text-primary',
+	'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20'
+);
+
+interface ReferenceRowToggleProps {
 	isReference: boolean;
-	onClick: () => void;
-	overHeader: boolean;
-	/** `start` lines it up with the cell's content, `end` with the row's end. */
-	align: 'start' | 'end';
+	/** Left out, the chip only marks the baseline. */
+	onClick?: () => void;
 }
 
-/** Shown while the row is hovered: makes it the baseline, or clears it. */
-function ReferenceRowButton({
-	isReference,
-	onClick,
-	overHeader,
-	align
-}: ReferenceRowButtonProps) {
-	const baseline = isReference ? BASELINE_TOGGLE.clear : BASELINE_TOGGLE.set;
+/**
+ * The baseline toggle: "Use as baseline" until pressed, then, in the same
+ * place, the filled Baseline mark, which clears it. One chip that changes
+ * state under the pointer, so nothing around it moves when it is pressed.
+ */
+function ReferenceRowToggle({ isReference, onClick }: ReferenceRowToggleProps) {
+	const content = (
+		<>
+			<Icon name="SwapArrows" size={12} className="rotate-90" />
+			{isReference ? 'Baseline' : BASELINE_TOGGLE.set.label}
+		</>
+	);
+	const pressedClass = 'bg-badge-0 text-text-primary';
+
+	if (!onClick) {
+		return (
+			<span className={cn(ROW_CORNER_CHIP_CLASS, pressedClass)}>{content}</span>
+		);
+	}
+
+	const toggle = isReference ? BASELINE_TOGGLE.clear : BASELINE_TOGGLE.set;
 
 	return (
-		<Tooltip content={baseline.hint} disableHoverableContent>
+		<Tooltip
+			content={isReference ? `Click to clear. ${toggle.hint}` : toggle.hint}
+			disableHoverableContent
+		>
 			<button
 				type="button"
-				className={cn(
-					ROW_CORNER_CLASS,
-					rowCornerLayer(overHeader),
-					align === 'start' ? 'left-1' : 'right-2',
-					'group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20'
-				)}
+				className={cn(ROW_CORNER_BUTTON_CLASS, isReference && pressedClass)}
 				onClick={(event) => {
 					event.stopPropagation();
 					onClick();
 				}}
+				aria-pressed={isReference}
+				aria-label={toggle.label}
 				data-testid="result-reference-toggle"
 				data-state={isReference ? 'on' : 'off'}
 			>
-				<span
-					className={cn(
-						ROW_CORNER_CHIP_CLASS,
-						'text-text-menu group-hover:bg-primary-wash group-hover:text-primary'
-					)}
-				>
-					<Icon name="SwapArrows" size={12} className="rotate-90" />
-					{baseline.label}
-				</span>
+				{content}
 			</button>
 		</Tooltip>
+	);
+}
+
+interface ClassifyRowButtonProps {
+	classified: boolean;
+	onClick: () => void;
+}
+
+/** Opens the Classify drawer on the row's result alone. */
+function ClassifyRowButton({ classified, onClick }: ClassifyRowButtonProps) {
+	return (
+		<LoginRequired message="Log in to classify results">
+			<Tooltip
+				content={
+					classified
+						? 'Add another classification to this result.'
+						: 'Record why this result failed, under an issue.'
+				}
+				disableHoverableContent
+			>
+				<button
+					type="button"
+					className={ROW_CORNER_BUTTON_CLASS}
+					onClick={(event) => {
+						event.stopPropagation();
+						onClick();
+					}}
+					data-testid="result-classify-toggle"
+					data-classified={classified ? '' : undefined}
+				>
+					<Icon
+						name={classified ? 'TriangleCheckmark' : 'TriangleExclamationMark'}
+						size={12}
+					/>
+					Classify
+				</button>
+			</Tooltip>
+		</LoginRequired>
 	);
 }
 

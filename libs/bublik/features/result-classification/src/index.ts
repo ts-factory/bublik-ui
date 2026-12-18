@@ -51,6 +51,7 @@ export {
 	BASELINE_TOGGLE,
 	ClassifyButton,
 	ClassifyResultContainer,
+	ClassifyResultDrawer,
 	ClassifySelectionButton,
 	ResultSelectionProvider,
 	isClassifiable,
@@ -60,6 +61,7 @@ export {
 export type {
 	ClassifyButtonProps,
 	ClassifyResultContainerProps,
+	ClassifyResultDrawerProps,
 	ClassifySelectionButtonProps,
 	ClassifySelectionTrigger,
 	ClassifyTargets,
