@@ -3,7 +3,11 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { HistoryAPIQuery, VERDICT_TYPE } from '@/shared/types';
+import {
+	HistoryAPIBackendQuery,
+	HistoryAPIQuery,
+	VERDICT_TYPE
+} from '@/shared/types';
 
 import { getLegendItems } from './history-filter-legend.container.utils';
 
@@ -59,6 +63,22 @@ describe('getLegendItems', () => {
 		expect(issue()?.value).toBe('#3');
 		expect(issue()?.content).toBeUndefined();
 		expect(issue('badge')?.content).toBe('badge');
+	});
+
+	it('shows the date range as the given control, and as text without one', () => {
+		// As the container passes it: the query the server is sent
+		const query: HistoryAPIBackendQuery = {
+			fromDate: '2026-04-01',
+			toDate: '2026-04-24'
+		};
+		const date = (content?: string) =>
+			getLegendItems(query, { date: content }).find(
+				(item) => item.label === 'Date'
+			);
+
+		expect(date()?.value).toBe('2026.04.01 — 2026.04.24');
+		expect(date()?.element).toBeUndefined();
+		expect(date('picker')?.element).toBe('picker');
 	});
 
 	it('lists the substring search, which lives outside the search form', () => {
