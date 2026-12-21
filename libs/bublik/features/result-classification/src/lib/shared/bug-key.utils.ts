@@ -70,10 +70,17 @@ export function refineBugKeyHalves(
 		});
 	}
 
-	// The key is optional: the backend stores an issue without one as
-	// bug_key null. A key needs a tracker to resolve against, since the backend
-	// stores it only as ref://TRACKER/KEY, while a tracker alone is just the
-	// pre-filled default and is dropped.
+	// Both or neither: the backend stores the two only together, as
+	// ref://TRACKER/KEY, or as bug_key null for an issue with no key. A tracker
+	// on its own would be lost, so it is refused rather than dropped.
+	if (tracker && !bugKey) {
+		ctx.addIssue({
+			code: 'custom',
+			path: ['bugKey'],
+			message: 'Enter a bug key or clear the tracker'
+		});
+	}
+
 	if (bugKey && !tracker) {
 		ctx.addIssue({
 			code: 'custom',

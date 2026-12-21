@@ -40,6 +40,7 @@ import {
 	categoryMeta,
 	dispositionMeta,
 	formatBugKey,
+	internalIssueKey,
 	issueStateMeta,
 	originMeta,
 	ruleActiveMeta,
@@ -434,34 +435,62 @@ export function ProjectBadge({
 export interface BugKeyChipProps {
 	bugKey: string | null;
 	bugUrl?: string | null;
+	/**
+	 * What to show for an issue with no key. Never its Bublik id: `#1` where a
+	 * key belongs reads as bug 1 of some tracker.
+	 */
 	fallback?: string;
 	description?: string;
 	className?: string;
 	issueId?: number;
 	closed?: boolean;
+	/** The chip may be too narrow for its key, which then keeps its number. */
+	narrow?: boolean;
 }
+
+const NO_KEY_LABEL = 'No key';
+
+const NO_KEY_NOTE = 'No tracker key linked to this issue.';
 
 const CLOSED_KEY_NOTE =
 	'This issue is closed, so its rules no longer suppress these results.';
 
+/**
+ * A key ending in a number, such as `BUGS/42`, keeps the number whole and cuts
+ * what is before it: cut from the end, two bugs of a tracker would look alike.
+ */
+function BugKeyLabel({ label }: { label: string }) {
+	const [, head, number] = /^(.+)(\/[^/\p{L}]+)$/u.exec(label) ?? [];
+
+	if (!number) return <>{label}</>;
+
+	return (
+		<span className="flex min-w-0">
+			<span className="truncate">{head}</span>
+			<span className="shrink-0">{number}</span>
+		</span>
+	);
+}
+
 export function BugKeyChip({
 	bugKey,
 	bugUrl,
-	fallback,
+	fallback = NO_KEY_LABEL,
 	description,
 	className,
 	issueId,
-	closed
+	closed,
+	narrow
 }: BugKeyChipProps) {
-	const label = formatBugKey(bugKey) ?? fallback;
-
-	if (!label) return null;
+	const key = formatBugKey(bugKey);
+	const labelNode =
+		key && narrow ? <BugKeyLabel label={key} /> : key ?? fallback;
 
 	const base = description
 		? bugKey
 			? `${description} (${bugKey})`
-			: description
-		: bugKey ?? 'No tracker key linked to this issue';
+			: `${description} ${NO_KEY_NOTE}`
+		: bugKey ?? NO_KEY_NOTE;
 	const tooltip = closed ? `${base} ${CLOSED_KEY_NOTE}` : base;
 
 	const keyProps = {
@@ -479,7 +508,8 @@ export function BugKeyChip({
 		<Badge
 			className={cn(
 				BUG_KEY_BADGE_CLASS,
-				'gap-1.5 bg-badge-0 normal-case tracking-normal font-mono',
+				'gap-1.5 bg-badge-0 normal-case tracking-normal',
+				key ? 'font-mono' : 'text-text-secondary',
 				className
 			)}
 		>
@@ -492,10 +522,10 @@ export function BugKeyChip({
 						data-testid="issue-key-link"
 						{...keyProps}
 					>
-						{label}
+						{labelNode}
 					</LinkWithProject>
 				) : (
-					<span {...keyProps}>{label}</span>
+					<span {...keyProps}>{labelNode}</span>
 				)}
 			</Tooltip>
 			{bugUrl ? (
@@ -651,7 +681,7 @@ export function ResultIssueBadges({
 	const body = (
 		<div
 			className={cn(
-				'grid grid-cols-[max-content_minmax(0,1fr)] items-center justify-start gap-x-1.5 gap-y-1',
+				'grid grid-cols-[fit-content(10rem)_minmax(min-content,1fr)] items-center justify-start gap-x-1.5 gap-y-1',
 				className
 			)}
 		>
@@ -662,16 +692,19 @@ export function ResultIssueBadges({
 					data-testid="result-issue-stamp"
 					data-issue-id={issue.issue_id}
 				>
-					{/* Capped, so a long key cannot push the category badges out of
-					    the column; the tooltip still carries the whole of it. */}
+					{/* The column is capped and gives way to the badges, so a long
+					    key cannot push them out; the tooltip still carries the whole
+					    of it. An issue with no key goes by its ID in Bublik, named
+					    as such; its title is in the tooltip. */}
 					<BugKeyChip
 						bugKey={issue.bug_key ?? null}
 						bugUrl={issue.bug_url ?? null}
 						issueId={issue.issue_id}
-						fallback={`#${issue.issue_id}`}
+						fallback={internalIssueKey(issue.issue_id)}
 						closed={issue.issue_state === 'closed'}
 						description={`${issue.issue_title}. ${originDescription(origins)}`}
-						className="max-w-[7rem]"
+						narrow
+						className="min-w-0 max-w-full justify-self-start"
 					/>
 					{/* The badges take what is left of the column and wrap within
 					    it: an issue can carry three categories, and each badge is
@@ -679,7 +712,7 @@ export function ResultIssueBadges({
 					<div className="flex items-center gap-1.5 min-w-0">
 						<VerticalRule />
 						<CategoryBadgeList
-							className="flex-wrap"
+							className="flex-wrap whitespace-nowrap"
 							categories={categories}
 							selectedCategories={selectedCategories}
 							onCategoryClick={onCategoryClick}
@@ -713,11 +746,12 @@ export function historyLinkIssues(
 			<>
 				<span
 					className={cn(
-						'font-mono font-semibold shrink-0',
+						'font-semibold shrink-0',
+						issue.bug_key ? 'font-mono' : 'text-text-menu',
 						issue.issue_state === 'closed' && 'line-through text-text-menu'
 					)}
 				>
-					{formatBugKey(issue.bug_key ?? null) ?? `#${issue.issue_id}`}
+					{formatBugKey(issue.bug_key ?? null) ?? NO_KEY_LABEL}
 				</span>
 				<span className="truncate text-text-menu">{issue.issue_title}</span>
 				<IssueCategoryBadges categories={categories} />

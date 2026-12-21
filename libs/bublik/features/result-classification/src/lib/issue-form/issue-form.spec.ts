@@ -50,8 +50,10 @@ describe('IssueFormSchema', () => {
 		expect(errorsFor(BASE)).toEqual({});
 	});
 
-	it('accepts an issue without a bug key — the backend stores it as null', () => {
-		expect(errorsFor({ ...BASE, bugKey: '' })).toEqual({});
+	it('refuses a tracker with no key instead of dropping it', () => {
+		expect(errorsFor({ ...BASE, bugKey: '' })).toEqual({
+			bugKey: 'Enter a bug key or clear the tracker'
+		});
 	});
 
 	it('requires a project — the server rejects a create without one', () => {
@@ -72,7 +74,7 @@ describe('IssueFormSchema', () => {
 		});
 	});
 
-	it('accepts an issue with neither a tracker nor a key', () => {
+	it('accepts an issue with neither a tracker nor a key — stored as null', () => {
 		expect(errorsFor({ ...BASE, tracker: '', bugKey: '' })).toEqual({});
 	});
 

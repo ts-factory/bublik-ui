@@ -112,6 +112,7 @@ export function ClassifyFields({
 									<Controller
 										control={control}
 										name="tracker"
+										rules={{ deps: ['bugKey'] }}
 										render={({ field }) => (
 											<TrackerCombobox
 												value={field.value ?? ''}
@@ -127,10 +128,11 @@ export function ClassifyFields({
 									<Controller
 										control={control}
 										name="bugKey"
+										rules={{ deps: ['tracker'] }}
 										render={({ field }) => (
 											<Input
 												label="Bug Key"
-												placeholder="FOO-123"
+												placeholder="No key"
 												data-testid="classify-bug-key"
 												name={field.name}
 												ref={field.ref}

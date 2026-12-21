@@ -4,7 +4,6 @@ import { config } from '@/bublik/config';
 import { formatKeyValueForDisplay } from '@/shared/utils';
 import type { IssueRule } from '@/shared/types';
 
-import { formatBugKey } from '../classification/classification.utils';
 import { NO_VERDICTS_TEXT } from '../rule-form/matcher-fields.utils';
 import type { IssueRuleRow } from './issue-rules-table.types';
 
@@ -18,7 +17,7 @@ export function buildRows(rules: IssueRule[]): IssueRuleRow[] {
 		...rule,
 		issueTitle: rule.issue_title || `#${rule.issue}`,
 		issueState: rule.issue_state,
-		bugKey: formatBugKey(rule.bug_key),
+		bugKey: rule.bug_key,
 		bugUrl: rule.bug_url,
 		projectName: rule.project_name || `Project #${rule.project}`
 	}));

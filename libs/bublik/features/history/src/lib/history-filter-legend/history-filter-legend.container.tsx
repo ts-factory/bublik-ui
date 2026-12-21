@@ -31,7 +31,6 @@ const IssueLegendValue = ({ issue }: IssueLegendValueProps) => {
 				bugKey={issue.bug_key}
 				bugUrl={issue.bug_url}
 				issueId={issue.id}
-				fallback={`#${issue.id}`}
 				closed={issue.state === 'closed'}
 				description={issue.title}
 				className="max-w-[12rem]"

@@ -76,9 +76,10 @@ class IssueDrawer {
 	}
 
 	/**
-	 * The tracker has pre-filled from the project's config, which loads after
-	 * the drawer opens. Until then an empty tracker is still untouched, so a
-	 * tracker cleared before the config arrives is filled in again.
+	 * The tracker has filled in from the project's config, as it does once a
+	 * bug key is entered. The config loads after the drawer opens; until then
+	 * an empty tracker is still untouched, so one cleared before the config
+	 * arrives is filled in again.
 	 */
 	async expectTrackerPrefilled(): Promise<void> {
 		await expect(this.trackerInput).not.toHaveValue('', { timeout: 15_000 });
@@ -94,11 +95,12 @@ class IssueDrawer {
 		}
 		if (input.tracker !== undefined) {
 			await this.trackerInput.fill(input.tracker);
-		} else if (input.bugKey !== undefined) {
-			// A submit before the pre-fill has no tracker to resolve the key.
-			await this.expectTrackerPrefilled();
 		}
 		if (input.bugKey !== undefined) await this.bugKeyInput.fill(input.bugKey);
+		if (input.bugKey && input.tracker === undefined) {
+			// A submit before the tracker fills in has none to resolve the key.
+			await this.expectTrackerPrefilled();
+		}
 		if (input.state !== undefined) {
 			await this.select(this.stateField, input.state);
 		}
@@ -156,6 +158,12 @@ class IssueDrawer {
 		await expect(this.root.getByTestId('issue-state')).toHaveCount(
 			shown ? 1 : 0
 		);
+	}
+
+	/** Empties the Tracker with the button in its field. */
+	async clearTracker(): Promise<void> {
+		await this.root.getByRole('button', { name: 'Clear tracker' }).click();
+		await this.expectTracker('');
 	}
 
 	async expectTracker(value: string): Promise<void> {

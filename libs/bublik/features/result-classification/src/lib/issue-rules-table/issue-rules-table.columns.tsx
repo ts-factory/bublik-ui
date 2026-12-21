@@ -51,7 +51,6 @@ const KEY_COLUMN: ColumnDef<IssueRuleRow, unknown> = {
 			bugKey={row.original.bugKey}
 			bugUrl={row.original.bugUrl}
 			issueId={row.original.issue}
-			fallback={`#${row.original.issue}`}
 			closed={row.original.issueState === 'closed'}
 		/>
 	)
