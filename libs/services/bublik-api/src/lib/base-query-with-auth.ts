@@ -57,9 +57,14 @@ export const NOT_AUTHENTICATED_MESSAGE = 'Not Authenticated';
 
 /**
  * Endpoints that are expected to be rejected for anonymous visitors and must
- * not ask them to log in (the `me` query runs on every page).
+ * not ask them to log in (the `me` query runs on every page), and the read of
+ * the saved preferences, made in the background: they still apply from the
+ * browser's copy. Saving a preference is the user's own action and does ask.
  */
-export const LOGIN_PROMPT_EXEMPT_ENDPOINTS = ['me'] as const;
+export const LOGIN_PROMPT_EXEMPT_ENDPOINTS = [
+	'me',
+	'getUserPreferences'
+] as const;
 
 /**
  * Whether the error means "log in first", as opposed to a 403 for a logged-in
