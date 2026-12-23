@@ -14,7 +14,7 @@ import {
 	successfulImportedRunId
 } from './support/import-task-state';
 import type { ImportTaskRow } from './support/import-task-state';
-import { requireManifest } from './support/manifest';
+import { readFullManifest, seededManifest } from './support/manifest';
 import type { Bundle, E2EManifest } from './support/manifest';
 import { writeManifest } from './support/manifest-writer';
 
@@ -24,7 +24,8 @@ setup(
 	async ({ page }) => {
 		setup.setTimeout(1_200_000);
 
-		const manifest = requireManifest();
+		const fullManifest = readFullManifest();
+		const manifest = seededManifest(fullManifest);
 		validateFixtureCapabilities(manifest);
 		const importPage = new ImportPage(page);
 
@@ -66,7 +67,7 @@ setup(
 
 		validateImportedCapabilities(manifest);
 		resolveDeepLinks(manifest);
-		writeManifest(manifest);
+		writeManifest(fullManifest);
 	}
 );
 

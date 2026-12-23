@@ -54,9 +54,21 @@
           "default": "api",
           "enum": [
             "api",
-            "ui"
+            "ui",
+            "live"
           ],
           "type": "string"
+        },
+        "live": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LiveRun"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "logUrl": {
           "anyOf": [
@@ -763,6 +775,67 @@
       ],
       "type": "object"
     },
+    "LiveRun": {
+      "additionalProperties": false,
+      "description": "What the Playwright suite needs to feed a ``+live`` run to Bublik.\n\nEvery path is absolute, on the host that generated the manifest, inside the\npublish directory. The raw log carries no metas, so the same files serve\nany number of runs: a test makes a run of its own by giving it its own\n``START_TIMESTAMP`` (see ``startTimestamp``).",
+      "properties": {
+        "bundle": {
+          "type": "string"
+        },
+        "bundleDir": {
+          "type": "string"
+        },
+        "finalPath": {
+          "enum": [
+            "upload",
+            "source"
+          ],
+          "type": "string"
+        },
+        "metaData": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "publishDir": {
+          "type": "string"
+        },
+        "rawLog": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "sourceBase": {
+          "type": "string"
+        },
+        "startTimestamp": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "string"
+        },
+        "tests": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rawLog",
+        "steps",
+        "metaData",
+        "bundle",
+        "bundleDir",
+        "publishDir",
+        "sourceBase",
+        "finalPath",
+        "project",
+        "startTimestamp",
+        "size",
+        "tests"
+      ],
+      "type": "object"
+    },
     "LogPagesEntry": {
       "additionalProperties": false,
       "description": "A leaf whose published log is worth navigating.\n\nEither the log is split across several JSON page files, or it is a single\nfile long enough that a line near its end is off screen on load. Shorter\nleaves are omitted: every fixture leaf has a log, and listing them all would\nbury the two or three a test can actually use.\n\nHow many pages a log has is a property of how it was *published*, not of its\nrow count -- rgt cuts pages on raw-log byte size per node -- so it can only\nbe read off the emitted files, which is what the generator does.\n\n``tin`` is informational. ``/api/v2/tree/`` returns no path, so the e2e suite\nresolves these entries to tree nodes by ``name``; the fixture therefore gives\nevery iteration of a test the same page count, so whichever iteration the\nlookup lands on matches this entry.",
@@ -966,6 +1039,13 @@
         "fixtures": {
           "items": {
             "type": "string"
+          },
+          "type": "array"
+        },
+        "logsBases": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
           },
           "type": "array"
         },

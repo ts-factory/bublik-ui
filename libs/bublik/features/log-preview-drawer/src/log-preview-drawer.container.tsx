@@ -20,14 +20,14 @@ import {
 	DrawerRoot,
 	DrawerTrigger,
 	Icon,
-	RunRunning,
 	Separator
 } from '@/shared/tailwind-ui';
 import { routes } from '@/router';
 import {
 	useGetLogJsonQuery,
 	useGetRunDetailsQuery,
-	useGetTreeByRunIdQuery
+	useGetTreeByRunIdQuery,
+	useLiveRunPolling
 } from '@/services/bublik-api';
 import {
 	LogTableContextProvider,
@@ -41,11 +41,15 @@ import {
 	ApplyRulesButton,
 	ClassifyResultContainer
 } from '@/bublik/features/result-classification';
-import { RUN_STATUS } from '@/shared/types';
 import { LinkWithProject } from '@/bublik/features/projects';
 import { BublikEmptyState, BublikErrorState } from '@/bublik/features/ui-state';
 import { HistoryLinkContainer } from '@/bublik/features/history-link';
 import { useDefaultLogMode } from '@/bublik/features/user-preferences';
+import {
+	getTreeStatus,
+	RunningRunLog,
+	useRunningRunLog
+} from '@/bublik/features/live-log';
 
 import { NewBugContainer } from './log-preview-new-bug.container';
 
@@ -235,37 +239,37 @@ interface LogPreviewProps {
 
 function LogPreview(props: LogPreviewProps) {
 	const { runId, resultId, page, onPageChange } = props;
-	const { data, error, isLoading, isFetching } = useGetLogJsonQuery({
-		id: resultId,
-		page: typeof page !== 'undefined' ? page.toString() : undefined
+	// The tree is refetched while the run goes on: it tells when the test ends.
+	const { node, tree } = useGetTreeByRunIdQuery(String(runId), {
+		...useLiveRunPolling(runId),
+		selectFromResult: ({ data, isError, isSuccess }) => ({
+			node: data?.tree[String(resultId)],
+			tree: getTreeStatus({ hasData: Boolean(data), isError, isSuccess })
+		})
 	});
+	// While the run is going, the running test is read live, not as a page.
+	const running = useRunningRunLog({ runId, resultId, node, tree });
+	const { data, error, isLoading, isFetching, refetch } = useGetLogJsonQuery(
+		running.fetchPage
+			? {
+					id: resultId,
+					page: typeof page !== 'undefined' ? page.toString() : undefined
+			  }
+			: skipToken,
+		// A page kept from earlier in a live run may be of a test then running.
+		{ refetchOnMountOrArgChange: running.isLive }
+	);
 	const {
 		data: runDetails,
 		isLoading: runDetailsLoading,
 		error: runDetailsError
 	} = useGetRunDetailsQuery(runId ?? skipToken);
 
-	if (isLoading || runDetailsLoading) {
+	if (runDetailsLoading || running.isResolving) {
 		return <SessionLoading />;
 	}
 
-	if (runDetails?.conclusion === RUN_STATUS.Running) {
-		return (
-			<div className="flex justify-center items-center w-full h-full">
-				<RunRunning />
-			</div>
-		);
-	}
-
-	if (error || runDetailsError) {
-		return <LogPreviewError error={error || runDetailsError} />;
-	}
-
-	if (!data) {
-		return <LogPreviewEmpty />;
-	}
-
-	return (
+	const logPage = data ? (
 		<div
 			className={cn(
 				'overflow-auto flex-grow px-2 isolate',
@@ -278,7 +282,41 @@ function LogPreview(props: LogPreviewProps) {
 				</LogTableContextProvider>
 			</LogMetaContextProvider>
 		</div>
-	);
+	) : null;
+
+	if (running.isLive) {
+		return (
+			<div className="flex flex-col flex-grow min-h-0">
+				<RunningRunLog
+					runId={runId}
+					resultId={resultId}
+					state={running}
+					page={{
+						hasData: Boolean(logPage) && !error,
+						isLoading,
+						error,
+						refetch
+					}}
+				>
+					{logPage}
+				</RunningRunLog>
+			</div>
+		);
+	}
+
+	if (isLoading) {
+		return <SessionLoading />;
+	}
+
+	if (error || runDetailsError) {
+		return <LogPreviewError error={error || runDetailsError} />;
+	}
+
+	if (!logPage) {
+		return <LogPreviewEmpty />;
+	}
+
+	return logPage;
 }
 
 interface LogPreviewErrorProps {

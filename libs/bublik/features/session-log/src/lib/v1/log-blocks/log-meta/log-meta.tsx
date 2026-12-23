@@ -537,6 +537,10 @@ function MetaDuration(props: MetaDurationProps) {
 			displayDuration = duration;
 			showWarning = true;
 		}
+	} else if (!end) {
+		// The header of a test still running: it has no end yet.
+		displayEnd = 'In progress';
+		displayDuration = 'In progress';
 	}
 
 	return (

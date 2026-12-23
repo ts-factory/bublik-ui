@@ -5,7 +5,11 @@ import { Navigate, useSearchParams } from 'react-router-dom';
 
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
 import { LogPageMode } from '@/shared/types';
-import { usePrefetchLogPage, usePrefetchRun } from '@/services/bublik-api';
+import {
+	useLiveRunHandOver,
+	usePrefetchLogPage,
+	usePrefetchRun
+} from '@/services/bublik-api';
 import { CardHeader, RunModeToggle } from '@/shared/tailwind-ui';
 import { LogFeature, useLogPage } from '@/bublik/features/log';
 import { RunDetailsContainer } from '@/bublik/features/run-details';
@@ -74,6 +78,7 @@ export const LogPage = () => {
 
 	usePrefetchLogPage({ runId });
 	usePrefetchRun({ runId });
+	useLiveRunHandOver(runId);
 
 	const isTreeShown =
 		mode === LogPageMode.TreeAndInfoAndLog || mode === LogPageMode.TreeAndLog;

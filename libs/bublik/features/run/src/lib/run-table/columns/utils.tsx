@@ -7,6 +7,7 @@ import { RunData, MergedRun } from '@/shared/types';
 import { RunTableColumnConfig } from '../types';
 import { TableBadgeModel } from '../components';
 import { TableHeader } from '../components/table-header';
+import { isPlannedRow } from '../planned-rows';
 
 export const createRunColumn = (
 	config: RunTableColumnConfig
@@ -18,6 +19,10 @@ export const createRunColumn = (
 			<TableHeader header={config.header.toUpperCase()} icon={config.icon} />
 		),
 		cell: ({ getValue, row, table }) => {
+			// What the run has yet to run has no results: its zeros would read
+			// as tests that ran and gave none.
+			if (isPlannedRow(row.original)) return null;
+
 			const value = getValue<string | number>();
 
 			return (

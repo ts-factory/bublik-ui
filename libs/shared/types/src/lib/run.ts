@@ -128,6 +128,13 @@ export const RunStatsSchema = z.object({
 
 export type RunStats = z.infer<typeof RunStatsSchema>;
 
+/**
+ * A node of a run's stats. A run still going also has `planned` nodes, what
+ * it has yet to run: their `result_id` is below zero, and `test_id` and
+ * `exec_seqno` are null, though typed as numbers so that the views comparing
+ * runs need not handle them: those get the stats without planned nodes (see
+ * `withoutPlannedRunNodes`), and only the run table of one run shows them.
+ */
 export type RunData = {
 	/** Test iteration result ID */
 	result_id: number;
@@ -153,6 +160,16 @@ export type RunData = {
 	children: RunData[];
 	objective?: string;
 	comments?: Array<RunDataComment>;
+	/**
+	 * In the execution plan of a run that is still going, not started yet:
+	 * no result, test or log behind it, and zero stats.
+	 */
+	planned?: boolean;
+	/**
+	 * Test iterations in the plan, not started yet, that the node stands for
+	 * (a planned test) or has in it (a package, or the test it is running).
+	 */
+	planned_tests?: number;
 };
 
 export type MergedRun = Omit<
@@ -190,7 +207,9 @@ export const RunDataSchema = z.object({
 	stats: RunStatsSchema,
 	children: z.array(z.unknown()).transform((children) => children as RunData[]),
 	objective: z.string().optional(),
-	comments: z.array(RunDataCommentSchema).optional()
+	comments: z.array(RunDataCommentSchema).optional(),
+	planned: z.boolean().optional(),
+	planned_tests: z.number().optional()
 });
 
 const RunResultSchema = z.object({
@@ -237,7 +256,10 @@ export const RunDataResultsSchema = z.object({
 		.optional(),
 	// classification (Plan 2 read-side); optional for backward-compat
 	effective_expected: z.boolean().optional(),
-	issues: z.array(z.custom<ResultIssueRef>()).optional()
+	issues: z.array(z.custom<ResultIssueRef>()).optional(),
+	// An iteration of a run still going that has started and not ended. Its
+	// obtained result is a placeholder until it ends.
+	running: z.boolean().optional()
 });
 
 export type RunDataResults = z.infer<typeof RunDataResultsSchema>;
@@ -437,7 +459,10 @@ export const RunDetailsAPIResponseSchema = z.object({
 	status: z.string().default(''),
 	status_by_nok: z.string().default(''),
 	conclusion: z.nativeEnum(RUN_STATUS),
-	conclusion_reason: z.string().nullable().optional()
+	conclusion_reason: z.string().nullable().optional(),
+	// True while the run is RUNNING and its log is uploaded as it is written,
+	// so finished tests have logs and the running one can be watched.
+	live_logs: z.boolean().optional()
 });
 
 export type RunDetailsAPIResponse = z.infer<typeof RunDetailsAPIResponseSchema>;

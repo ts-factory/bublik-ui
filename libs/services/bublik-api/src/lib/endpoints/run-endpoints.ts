@@ -35,6 +35,10 @@ import { getMinutes, prepareForSend } from '../utils';
 import { transformRunTable } from '../transform';
 import { API_REDUCER_PATH } from '../constants';
 import { BublikBaseQueryFn, withApiV2 } from '../config';
+import {
+	prepareResultRows,
+	withoutPlannedRunNodes
+} from './live-log-endpoints';
 import { z } from 'zod';
 
 export interface ResultsAndVerdictsForIteration {
@@ -367,7 +371,10 @@ export const runEndpoints = {
 
 					const parsedRequestsResults = requestsResults.map((result) =>
 						result.data
-							? ResultDetailsAPIResponseSchema.parse(result.data)
+							? ResultDetailsAPIResponseSchema.parse({
+									...result.data,
+									results: prepareResultRows(result.data.results)
+							  })
 							: null
 					);
 
@@ -380,7 +387,12 @@ export const runEndpoints = {
 							checkedIds.add(item.result_id);
 							return !isDuplicate;
 						})
-						.sort((a, b) => a.iteration_id - b.iteration_id);
+						// The running iteration last: it is what comes next.
+						.sort(
+							(a, b) =>
+								Number(a.running === true) - Number(b.running === true) ||
+								a.iteration_id - b.iteration_id
+						);
 
 					return { data };
 				} catch (error) {
@@ -529,7 +541,12 @@ export const runEndpoints = {
 
 							return data
 								? {
-										entry: [Number(runId.runId), data] as [number, RunData],
+										// Runs are merged by test and exec seqno, which what a
+										// run still going has yet to run does not have.
+										entry: [
+											Number(runId.runId),
+											withoutPlannedRunNodes(data as RunData)
+										] as [number, RunData],
 										defaultColumns: parsed.default_columns
 								  }
 								: null;
@@ -595,7 +612,11 @@ export const runEndpoints = {
 							return parsed?.results
 								? {
 										runId: Number(runId),
-										results: [parsed.results],
+										// Compared by test and exec seqno, which what a run
+										// still going has yet to run does not have.
+										results: [
+											withoutPlannedRunNodes(parsed.results as RunData)
+										],
 										defaultColumns: parsed.default_columns
 								  }
 								: null;

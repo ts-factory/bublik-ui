@@ -6,7 +6,7 @@ import path from 'path';
 import Ajv2020 from 'ajv/dist/2020';
 
 import manifestSchema from './e2e-manifest.schema.json';
-import type { E2EManifest } from './manifest.gen';
+import type { Bundle, E2EManifest, LiveRun } from './manifest.gen';
 
 const ajv = new Ajv2020({ allErrors: true });
 const validateManifest = ajv.compile<E2EManifest>(manifestSchema);
@@ -53,7 +53,11 @@ function assertValidManifest(
 	}
 }
 
-function readManifest(): E2EManifest {
+/**
+ * The manifest as written, live bundles included. Only the import setup
+ * needs it, to write the manifest back whole.
+ */
+function readFullManifest(): E2EManifest {
 	const manifestPath = resolveManifestPath();
 	let raw: string;
 
@@ -87,16 +91,50 @@ function readManifest(): E2EManifest {
 	return parsed;
 }
 
+/**
+ * The manifest without its live bundles (`importVia: 'live'`). The seed never
+ * imports those: each `@live` scenario uploads a run of its own from them (see
+ * `live-run.ts`), so they have no `runId` and no scenario but those reads them.
+ * The bundle objects are the full manifest's own.
+ */
+function seededManifest(manifest: E2EManifest): E2EManifest {
+	return {
+		...manifest,
+		bundles: manifest.bundles.filter((bundle) => !isLiveBundle(bundle))
+	};
+}
+
+function readManifest(): E2EManifest {
+	return seededManifest(readFullManifest());
+}
+
 function requireManifest(): E2EManifest {
 	return readManifest();
 }
 
+type LiveBundle = Bundle & { importVia: 'live'; live: LiveRun };
+
+function isLiveBundle(bundle: Bundle): bundle is LiveBundle {
+	return bundle.importVia === 'live' && bundle.live != null;
+}
+
+/** The fixture runs the `@live` scenarios upload themselves. */
+function liveBundles(): LiveBundle[] {
+	return readFullManifest().bundles.filter(isLiveBundle);
+}
+
 export {
 	assertValidManifest,
+	isLiveBundle,
+	liveBundles,
+	readFullManifest,
 	readManifest,
 	requireManifest,
-	resolveManifestPath
+	resolveManifestPath,
+	seededManifest
 };
+
+export type { LiveBundle };
 
 export type {
 	Bundle,
@@ -104,6 +142,7 @@ export type {
 	ExpectedMatrix,
 	ExpectedRun,
 	IterationEntry,
+	LiveRun,
 	LogPagesEntry,
 	MeasurementSummary,
 	PackageSummary,

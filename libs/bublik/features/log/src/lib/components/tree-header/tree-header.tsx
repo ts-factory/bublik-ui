@@ -2,7 +2,13 @@
 /* SPDX-FileCopyrightText: 2021-2023 OKTET Labs Ltd. */
 import { FC } from 'react';
 
-import { Tooltip, cn, Icon, ButtonTw } from '@/shared/tailwind-ui';
+import {
+	Tooltip,
+	cn,
+	Icon,
+	ButtonTw,
+	RunningIndicator
+} from '@/shared/tailwind-ui';
 
 import { CardHeader } from '@/shared/tailwind-ui';
 
@@ -13,6 +19,26 @@ export interface TreeHeaderProps {
 	onScrollToFocusClick: () => void;
 	onRunButtonClick: () => void;
 	onNokClick: () => void;
+	/** The run is still going: it can be followed. */
+	isRunRunning?: boolean;
+	/** The log follows the test running now. */
+	isFollowing?: boolean;
+	/** Name of the test running now; none between two tests. */
+	runningTestName?: string;
+	onFollowClick?: () => void;
+}
+
+/** What the "Running" toggle does, for its tooltip. */
+function followTooltip(isFollowing: boolean, runningTestName?: string): string {
+	if (isFollowing) {
+		return runningTestName
+			? `Following the running test: ${runningTestName}. Click to stop.`
+			: 'Following the run: the log opens the next test when it starts. Click to stop.';
+	}
+
+	return runningTestName
+		? `Follow the running test: ${runningTestName}`
+		: 'Follow the run: the log opens the next test when it starts';
 }
 
 export const TreeHeader: FC<TreeHeaderProps> = (props) => {
@@ -22,7 +48,11 @@ export const TreeHeader: FC<TreeHeaderProps> = (props) => {
 		isShowingRunLog,
 		onScrollToFocusClick,
 		onRunButtonClick,
-		onNokClick
+		onNokClick,
+		isRunRunning = false,
+		isFollowing = false,
+		runningTestName,
+		onFollowClick
 	} = props;
 
 	return (
@@ -44,6 +74,22 @@ export const TreeHeader: FC<TreeHeaderProps> = (props) => {
 					</button>
 				</Tooltip>
 
+				{isRunRunning && onFollowClick ? (
+					<Tooltip content={followTooltip(isFollowing, runningTestName)}>
+						<ButtonTw
+							variant="secondary"
+							size="xss"
+							state={isFollowing && 'active'}
+							aria-pressed={isFollowing}
+							onClick={onFollowClick}
+							data-testid="log-tree-follow-running"
+						>
+							{/* The button's text names it; the dot's own label would repeat it. */}
+							<RunningIndicator className="mr-1.5" aria-hidden />
+							Running
+						</ButtonTw>
+					</Tooltip>
+				) : null}
 				<ButtonTw
 					variant="secondary"
 					size="xss"

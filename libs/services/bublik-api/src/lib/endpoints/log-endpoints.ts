@@ -27,6 +27,7 @@ import {
 	isBublikParsableError
 } from '../error-handling';
 import { ResultsAndVerdictsForIteration } from './run-endpoints';
+import { markRunningTreeNodes } from './live-log-endpoints';
 
 const RawLogAttachment = z.object({
 	type: z.literal('text').describe('type of attachment'),
@@ -123,7 +124,8 @@ function getAttachmentsBaseUrl(attachmentsUrl: string): string {
 
 type LogUrlResponse = {
 	url: string;
-	attachments_url: string;
+	/** Null for a run whose logs are live: it has no attachments file. */
+	attachments_url: string | null;
 };
 
 export const normalizeLogJsonInput = (
@@ -203,8 +205,16 @@ export const fetchJson = async <T = unknown>(
 	externalUrl: string,
 	signal?: AbortSignal
 ): Promise<T> => {
-	const getBublikFromStatusCode = (response: Response): BublikHttpError => {
-		return { status: response.status, data: response.statusText };
+	// `retryAfter` rides along for a log page that is being built (503): the
+	// log of a live run uses it to ask again when the server says to.
+	const getBublikFromStatusCode = (
+		response: Response
+	): BublikHttpError & { retryAfter?: number } => {
+		const retryAfter = Number(response.headers.get('Retry-After'));
+
+		return Number.isFinite(retryAfter) && retryAfter > 0
+			? { status: response.status, data: response.statusText, retryAfter }
+			: { status: response.status, data: response.statusText };
 	};
 
 	const options: RequestInit = {
@@ -299,7 +309,8 @@ export const logEndpoints = {
 				url: withApiV2(`/tree/${runId}`),
 				cache: 'no-cache'
 			}),
-			transformResponse: transformLogTree,
+			transformResponse: async (response: TreeDataAPIResponse) =>
+				markRunningTreeNodes(await transformLogTree(response)),
 			providesTags: configDependent(BUBLIK_TAG.LogData)
 		}),
 		getLogUrlByResultId: build.query<ResultLogAPIResponse, number>({
@@ -338,6 +349,16 @@ export const logEndpoints = {
 								status: 404,
 								title: 'No data',
 								description: 'No json data found in response'
+							}
+						};
+					}
+
+					if (!jsonUrl.data.attachments_url) {
+						return {
+							error: {
+								status: 404,
+								title: 'No attachments',
+								description: 'This log has no attachments'
 							}
 						};
 					}

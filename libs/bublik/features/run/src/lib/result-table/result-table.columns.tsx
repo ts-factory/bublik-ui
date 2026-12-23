@@ -37,6 +37,7 @@ import {
 } from '@/shared/utils';
 
 import { KeyList } from './key-list';
+import { RunningResultBadge } from './pending-results';
 import { getCommonParameters } from './matcher';
 import { useGlobalRequirements, useRunTableRowState } from '../hooks';
 import { COLUMN_ID, ObtainedResultFilterSchema } from './constants';
@@ -168,7 +169,9 @@ export const getColumns = ({
 				effectiveExpected: data.effective_expected,
 				verdicts: data.obtained_result.verdicts,
 				result: data.obtained_result.result_type,
-				issues: data.issues
+				issues: data.issues,
+				running: data.running,
+				start: data.start
 			}),
 			{
 				header: 'Obtained Result',
@@ -206,6 +209,11 @@ export const getColumns = ({
 									: [...selected, category];
 							})
 						);
+					}
+
+					// Started and not ended: its result is a placeholder until it ends.
+					if (obtainedResult.running) {
+						return <RunningResultBadge start={obtainedResult.start} />;
 					}
 
 					// No result to render, but the stamps beneath it still are.
@@ -369,7 +377,12 @@ export const getColumns = ({
 			cell: (cell) => {
 				const expectedResults = cell.getValue();
 
-				if (expectedResults.length === 0) return;
+				// Nothing is expected of a running iteration until it ends.
+				if (expectedResults.length === 0) {
+					return cell.row.original.running ? (
+						<span className="text-text-menu">—</span>
+					) : null;
+				}
 
 				return (
 					<div className="flex flex-col flex-wrap gap-1">
@@ -473,6 +486,7 @@ export const getColumns = ({
 						onParameterClick={handleParameterClick}
 						commonParameters={commonParameters}
 						hasReferenceRow={hasReferenceRow}
+						isMuted={cell.row.original.running === true}
 					/>
 				);
 			},
@@ -593,6 +607,8 @@ interface ParametersProps {
 	onParameterClick: (value: string) => void;
 	commonParameters?: Set<string>;
 	hasReferenceRow: boolean;
+	/** Greyed out, as the rest of a running iteration's row is. */
+	isMuted?: boolean;
 }
 
 function Parameters(props: ParametersProps) {
@@ -602,7 +618,8 @@ function Parameters(props: ParametersProps) {
 		reference,
 		onParameterClick,
 		commonParameters,
-		hasReferenceRow
+		hasReferenceRow,
+		isMuted = false
 	} = props;
 
 	// Pre-compute Set for O(1) lookups when reference row is selected
@@ -638,7 +655,8 @@ function Parameters(props: ParametersProps) {
 				isSelected={isSelected}
 				onClick={() => onParameterClick(value)}
 				className={cn(
-					'bg-badge-1 cursor-pointer',
+					isMuted ? 'bg-badge-0 text-text-menu' : 'bg-badge-1',
+					'cursor-pointer',
 					shouldDim && !isSelected && 'opacity-60'
 				)}
 				displayDelimiter={config.keyValueDisplayDelimiter}

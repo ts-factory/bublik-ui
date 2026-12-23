@@ -50,8 +50,13 @@ function _TableNode(props: TableNodeProps, ref: Ref<HTMLButtonElement>) {
 		depth,
 		trailing,
 		hideExpander,
+		className,
 		...restProps
 	} = props;
+	const buttonClassName = cn(
+		'flex items-center w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap hover:text-primary',
+		className
+	);
 
 	const expander = (
 		<Icon
@@ -69,7 +74,7 @@ function _TableNode(props: TableNodeProps, ref: Ref<HTMLButtonElement>) {
 		return (
 			<div className="flex items-center gap-1">
 				<button
-					className="flex items-center w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap hover:text-primary"
+					className={buttonClassName}
 					style={getPaddingStyle(depth)}
 					{...restProps}
 					ref={ref}
@@ -86,7 +91,7 @@ function _TableNode(props: TableNodeProps, ref: Ref<HTMLButtonElement>) {
 
 	return (
 		<button
-			className="flex items-center w-full gap-1 overflow-hidden text-ellipsis whitespace-nowrap hover:text-primary"
+			className={buttonClassName}
 			style={getPaddingStyle(depth)}
 			{...restProps}
 			ref={ref}

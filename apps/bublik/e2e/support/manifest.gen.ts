@@ -49,7 +49,8 @@ export interface Bundle {
 	fixture: string;
 	id: string;
 	importUrl: string;
-	importVia?: 'api' | 'ui';
+	importVia?: 'api' | 'ui' | 'live';
+	live?: LiveRun | null;
 	logUrl?: string | null;
 	logUrlTemplate: string;
 	mix: string;
@@ -228,6 +229,28 @@ export interface IterationEntry {
 	verdicts: unknown[];
 }
 /**
+ * What the Playwright suite needs to feed a ``+live`` run to Bublik.
+ *
+ * Every path is absolute, on the host that generated the manifest, inside the
+ * publish directory. The raw log carries no metas, so the same files serve
+ * any number of runs: a test makes a run of its own by giving it its own
+ * ``START_TIMESTAMP`` (see ``startTimestamp``).
+ */
+export interface LiveRun {
+	bundle: string;
+	bundleDir: string;
+	finalPath: 'upload' | 'source';
+	metaData: string;
+	project: string;
+	publishDir: string;
+	rawLog: string;
+	size: number;
+	sourceBase: string;
+	startTimestamp: string;
+	steps: string;
+	tests: number;
+}
+/**
  * One leaf a classification pin forced, as generated into a bundle.
  *
  * The fixture tree is identical across every run of a fixture, so a pin
@@ -350,6 +373,9 @@ export interface ReportConfig {
  */
 export interface Project {
 	fixtures: string[];
+	logsBases?: {
+		[k: string]: unknown;
+	}[];
 	name: string;
 	trackers: Tracker[];
 }

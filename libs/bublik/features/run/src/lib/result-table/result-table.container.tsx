@@ -4,7 +4,7 @@ import { useCallback, useMemo } from 'react';
 import { Row } from '@tanstack/react-table';
 
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
-import { MergedRun, RunData, RunDataResults } from '@/shared/types';
+import { MergedRun, NodeEntity, RunData, RunDataResults } from '@/shared/types';
 import { cn } from '@/shared/tailwind-ui';
 
 import { useRunTableRowState } from '../hooks';
@@ -23,6 +23,7 @@ import {
 	useResultView
 } from '../result-matrix';
 import { useRunResults } from './use-run-results';
+import { getPendingIterationsLabel } from './pending-results';
 
 export interface ResultTableContainerProps {
 	runId: string | string[];
@@ -49,7 +50,7 @@ export function ResultTableContainer(props: ResultTableContainerProps) {
 		iterations,
 		classification,
 		canShowMatrix
-	} = useRunResults(row);
+	} = useRunResults(row, runId);
 	const view: ResultViewMode =
 		requestedView === 'matrix' && canShowMatrix ? 'matrix' : 'list';
 
@@ -100,6 +101,13 @@ export function ResultTableContainer(props: ResultTableContainerProps) {
 	if (!data) return <ResultTableEmpty />;
 
 	const path = row.original.path.join('/');
+	// The test's iterations yet to run, while its run is going.
+	const pendingLabel = Array.isArray(runId)
+		? null
+		: getPendingIterationsLabel(
+				row.original.test_name,
+				row.original.type === NodeEntity.Test ? row.original.planned_tests : 0
+		  );
 	// The same filter bar in both views: the switch after Select All (which
 	// only the list has), the History link at the end. One run's results have one history to open;
 	// merged runs have none.
@@ -147,6 +155,7 @@ export function ResultTableContainer(props: ResultTableContainerProps) {
 					onRowClick={onRowClick}
 					path={path}
 					isFetching={isFetching}
+					pendingLabel={pendingLabel}
 				/>
 			)}
 		</div>

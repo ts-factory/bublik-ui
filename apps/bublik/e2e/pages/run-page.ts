@@ -205,7 +205,7 @@ class RunPage {
 
 	packageRow(packageName: string): Locator {
 		return this.page.locator(
-			`[data-testid="run-row"]:not([data-node-type="test"])[data-test-name="${packageName}"]`
+			`[data-testid="run-row"]:not([data-node-type="test"]):not([data-planned="true"])[data-test-name="${packageName}"]`
 		);
 	}
 
@@ -273,15 +273,24 @@ class RunPage {
 		expect(names).toEqual([...new Set(names)]);
 	}
 
+	// Rows of what a live run has yet to run (data-planned) are left out:
+	// they have no results, and share their names with those that have.
 	testRow(testName: string): Locator {
 		return this.page.locator(
-			`[data-testid="run-row"][data-test-name="${testName}"]`
+			`[data-testid="run-row"]:not([data-planned="true"])[data-test-name="${testName}"]`
 		);
 	}
 
 	testNodeRow(testName: string): Locator {
 		return this.page.locator(
-			`[data-testid="run-row"][data-node-type="test"][data-test-name="${testName}"]`
+			`[data-testid="run-row"][data-node-type="test"]:not([data-planned="true"])[data-test-name="${testName}"]`
+		);
+	}
+
+	/** A test's row among what a live run has yet to run. */
+	plannedTestNodeRow(testName: string): Locator {
+		return this.page.locator(
+			`[data-testid="run-row"][data-node-type="test"][data-planned="true"][data-test-name="${testName}"]`
 		);
 	}
 
@@ -306,7 +315,9 @@ class RunPage {
 	}
 
 	testRows(): Locator {
-		return this.page.locator('[data-testid="run-row"][data-node-type="test"]');
+		return this.page.locator(
+			'[data-testid="run-row"][data-node-type="test"]:not([data-planned="true"])'
+		);
 	}
 
 	async expandUntilTestRow(maxDepth = 10): Promise<Locator> {
