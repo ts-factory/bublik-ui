@@ -16,6 +16,13 @@ export const FEATURE_FLAGS = [
 		isNew: true,
 		description:
 			"Show the dashboard's Notes column as a button that opens the run comment in a popover, instead of the comment's first line."
+	},
+	{
+		id: 'runs-whole-tags',
+		name: 'Runs: Whole Tags',
+		isNew: true,
+		description:
+			'Keep each tag in the Important Tags column of the runs list on one line instead of breaking it over several, and let a long Metadata value wrap instead of taking the room from Tags.'
 	}
 ] as const satisfies readonly FeatureFlagDefinition[];
 

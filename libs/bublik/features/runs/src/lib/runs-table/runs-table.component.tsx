@@ -54,6 +54,8 @@ export interface RunsTableProps {
 	/** The run whose comment editor is open. */
 	editingCommentRunId: number | null;
 	onEditComment: (runId: number, comment: string) => void;
+	/** The `runs-whole-tags` Beta flag, see `TableMeta.wholeTags`. */
+	wholeTags?: boolean;
 }
 
 function RunsTable(props: RunsTableProps) {
@@ -70,18 +72,21 @@ function RunsTable(props: RunsTableProps) {
 		replaceSelection,
 		selection,
 		editingCommentRunId,
-		onEditComment
+		onEditComment,
+		wholeTags = false
 	} = props;
 
 	const state = useMemo<Partial<TableState>>(
 		() => ({ pagination, globalFilter, rowSelection }),
 		[globalFilter, pagination, rowSelection]
 	);
+	const meta = useMemo(() => ({ wholeTags }), [wholeTags]);
 
 	const table = useReactTable<RunsData>({
 		data,
 		columns,
 		state,
+		meta,
 		pageCount,
 		onPaginationChange,
 		globalFilterFn,
