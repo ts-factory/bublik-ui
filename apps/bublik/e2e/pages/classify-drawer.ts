@@ -125,7 +125,7 @@ class ClassifyDrawer {
 
 	/**
 	 * A unique bug key is made up unless the input brings its own; the tracker
-	 * pre-fills from the project's config.
+	 * then fills in from the project's config.
 	 */
 	async fillNewIssue(input: {
 		title: string;
@@ -135,26 +135,26 @@ class ClassifyDrawer {
 		await this.titleInput.fill(input.title);
 		if (input.tracker !== undefined) {
 			await this.trackerInput.fill(input.tracker);
-		} else {
-			await this.expectTrackerSeeded();
 		}
 		await this.bugKeyInput.fill(input.bugKey ?? uniqueBugKey());
+		if (input.tracker === undefined) await this.expectTrackerSeeded();
 	}
 
 	/**
-	 * The tracker pre-fills from the project's config once that has loaded; a
-	 * submit before then has no tracker to resolve the key against.
+	 * Once there is a bug key, the tracker fills in from the project's config
+	 * when that has loaded; a submit before then has no tracker to resolve the
+	 * key against.
 	 */
 	async expectTrackerSeeded(): Promise<void> {
 		await expect(this.trackerInput).not.toHaveValue('', { timeout: 15_000 });
 	}
 
 	/**
-	 * Clears the Tracker field (new-issue mode fills in the project's first
-	 * tracker), which opens its list, and picks `tracker` from it.
+	 * Types `tracker` into the empty Tracker field, which opens its list, and
+	 * picks it from there.
 	 */
 	async pickTracker(tracker: string): Promise<void> {
-		await this.trackerInput.fill('');
+		await this.trackerInput.fill(tracker);
 		const option = this.page
 			.getByTestId('classify-tracker-popup')
 			.getByTestId('classify-tracker-option')

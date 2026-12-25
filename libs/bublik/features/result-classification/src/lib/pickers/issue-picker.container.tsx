@@ -181,7 +181,7 @@ export function IssuePicker({
 						{value != null ? (
 							<BugKeyChip
 								bugKey={selectedIssue?.bug_key ?? null}
-								fallback={`#${value}`}
+								fallback={selectedIssue ? undefined : `#${value}`}
 								closed={selectedIssue?.state === 'closed'}
 							/>
 						) : null}
@@ -245,7 +245,6 @@ export function IssuePicker({
 								>
 									<BugKeyChip
 										bugKey={item.bug_key}
-										fallback={`#${item.id}`}
 										closed={item.state === 'closed'}
 										className="justify-self-start"
 									/>

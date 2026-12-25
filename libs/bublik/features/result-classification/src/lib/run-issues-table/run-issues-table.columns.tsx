@@ -69,7 +69,6 @@ export function getColumns(
 						bugKey={bug_key}
 						bugUrl={bug_url}
 						issueId={issue_id}
-						fallback={`#${issue_id}`}
 						closed={state === 'closed'}
 					/>
 				);
