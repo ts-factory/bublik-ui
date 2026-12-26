@@ -225,6 +225,9 @@ export const RunDataResultsSchema = z.object({
 	// `/`-joined package path including the test; '' when it can't be resolved,
 	// null when the result has no iteration. Optional: older servers omit it.
 	path: z.string().nullable().optional(),
+	// As the test gave it, '' when it has none. Sent for a single result only,
+	// not in listings; older servers omit it.
+	objective: z.string().optional(),
 	// The run's tags, which the history links need. Sent by listings whose
 	// rows span runs, where fetching each run's details would be a request
 	// per run; a listing of one run leaves it out, and the details are asked
