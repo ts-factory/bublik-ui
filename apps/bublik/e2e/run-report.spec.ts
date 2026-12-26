@@ -641,6 +641,39 @@ test.describe('Run Report Page', () => {
 
 	// eslint-disable-next-line playwright/expect-expect
 	test(
+		'The chart and the table of a record point at the same value',
+		{ tag: ['@report', '@needs-report'] },
+		async ({ page }) => {
+			const { reportPage, fixture } = await openRenderedReport(page);
+			// A record with a result in its table; its chart is asked for below
+			const cell = requireCapability(
+				fixture.cells[0],
+				'Report payload has no table cell with a result.'
+			);
+
+			await given('I open a rendered report', () => reportPage.expectLoaded());
+
+			const hover = reportPage.recordHover(cell.recordId);
+
+			await when('I point at a value in the table of a record', async () => {
+				await hover.expectRendered();
+				await hover.pointAtTableValue();
+			});
+			await then(
+				'the chart of the record shows the tooltip of that value',
+				() => hover.expectChartTooltip()
+			);
+			await when('I point at the chart of the record', () =>
+				hover.pointAtChart()
+			);
+			await then('the table marks the row the chart points at', () =>
+				hover.expectTableRowMarked()
+			);
+		}
+	);
+
+	// eslint-disable-next-line playwright/expect-expect
+	test(
 		'Selecting charts for stacked mode records them in the URL',
 		{ tag: ['@report', '@needs-report', '@url-params'] },
 		async ({ page }) => {

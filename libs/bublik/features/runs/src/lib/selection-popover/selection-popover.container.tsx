@@ -7,6 +7,7 @@ import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
 import { useGetRunDetailsQuery } from '@/services/bublik-api';
 import { useNavigateWithProject } from '@/bublik/features/projects';
 import { BublikEmptyState, BublikErrorState } from '@/bublik/features/ui-state';
+import { RunReportConfigsContainer } from '@/bublik/features/run-report';
 
 import { Skeleton, useSelectionPopoverOpenState } from '@/shared/tailwind-ui';
 import { parseDetailDate } from '@/shared/utils';
@@ -118,6 +119,15 @@ export const SelectionPopoverContainer = () => {
 		shouldRedirectToRuns
 	]);
 
+	// The later run is compared with the earlier one
+	const [earlierRunId, laterRunId] = [...compareIds].sort(
+		(a, b) => Number(a) - Number(b)
+	);
+	const reportRuns =
+		compareIds.length === 2
+			? { base: earlierRunId, target: laterRunId }
+			: undefined;
+
 	const handleCompareClick = () => {
 		trackEvent(analyticsEventNames.runsSelectionAction, {
 			action: 'compare',
@@ -143,6 +153,15 @@ export const SelectionPopoverContainer = () => {
 			onCompareClick={handleCompareClick}
 			onMultipleClick={handleMultipleClick}
 			renderItem={(runId) => <SelectedResultItemContainer runId={runId} />}
+			reportsAction={
+				reportRuns ? (
+					<RunReportConfigsContainer
+						runId={reportRuns.target}
+						baseRunId={reportRuns.base}
+						label="Compare reports"
+					/>
+				) : null
+			}
 		/>
 	);
 };

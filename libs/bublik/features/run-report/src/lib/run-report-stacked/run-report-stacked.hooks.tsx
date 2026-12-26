@@ -30,16 +30,20 @@ export type RecordWithContext = RecordBlock & {
 	measurement: MeasurementBlock;
 };
 
-interface RunReportStackedContextValue {
+/** Which records are picked for the stacked chart: kept in the URL. */
+interface RunReportStackedSelection {
 	selectedIds: string[];
 	selectedIdSet: Set<string>;
-	selectedRecords: RecordWithContext[];
 	isStackedOpen: boolean;
 	addId: (id: string) => void;
 	removeId: (id: string) => void;
 	clearIds: () => void;
 	toggleId: (id: string) => void;
 	toggleStacked: (open?: boolean) => void;
+}
+
+interface RunReportStackedContextValue extends RunReportStackedSelection {
+	selectedRecords: RecordWithContext[];
 }
 
 type ReportStackedContextProviderProps = {
@@ -62,7 +66,7 @@ function useRunReportStackedContext() {
 	return context;
 }
 
-function useRunReportStackedState(runId: number, configId: number) {
+function useRunReportStackedSelection(): RunReportStackedSelection {
 	const [_selectedIds = [], _setSelectedIds] = useQueryParam(
 		SELECTED_RECORDS_FOR_STACKED_KEY,
 		withDefault(ArrayParam, [])
@@ -76,31 +80,6 @@ function useRunReportStackedState(runId: number, configId: number) {
 		[_selectedIds]
 	);
 	const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
-	const { data } = useGetRunReportQuery({ runId, configId });
-
-	const records = useMemo<RecordWithContext[]>(() => {
-		if (!data) return [];
-
-		const recordsWithContext: RecordWithContext[] = [];
-
-		for (const testBlock of data.content) {
-			for (const argsVals of testBlock.content) {
-				for (const measurement of argsVals.content) {
-					for (const record of measurement.content) {
-						if (!record.chart) continue;
-
-						recordsWithContext.push({
-							...record,
-							argsVals,
-							measurement
-						});
-					}
-				}
-			}
-		}
-
-		return recordsWithContext;
-	}, [data]);
 
 	const toggleStacked = useCallback(
 		(open?: boolean) => {
@@ -153,16 +132,10 @@ function useRunReportStackedState(runId: number, configId: number) {
 		[addId, removeId, selectedIdSet]
 	);
 
-	const selectedRecords = useMemo(
-		() => records.filter((record) => selectedIdSet.has(record.id)),
-		[records, selectedIdSet]
-	);
-
-	return useMemo<RunReportStackedContextValue>(
+	return useMemo<RunReportStackedSelection>(
 		() => ({
 			selectedIds,
 			selectedIdSet,
-			selectedRecords,
 			isStackedOpen,
 			addId,
 			removeId,
@@ -173,7 +146,6 @@ function useRunReportStackedState(runId: number, configId: number) {
 		[
 			selectedIds,
 			selectedIdSet,
-			selectedRecords,
 			isStackedOpen,
 			addId,
 			removeId,
@@ -181,6 +153,49 @@ function useRunReportStackedState(runId: number, configId: number) {
 			toggleId,
 			toggleStacked
 		]
+	);
+}
+
+function useRunReportStackedState(
+	runId: number,
+	configId: number
+): RunReportStackedContextValue {
+	const selection = useRunReportStackedSelection();
+	const { selectedIdSet } = selection;
+	const { data } = useGetRunReportQuery({ runId, configId });
+
+	const records = useMemo<RecordWithContext[]>(() => {
+		if (!data) return [];
+
+		const recordsWithContext: RecordWithContext[] = [];
+
+		for (const testBlock of data.content) {
+			for (const argsVals of testBlock.content) {
+				for (const measurement of argsVals.content) {
+					for (const record of measurement.content) {
+						if (!record.chart) continue;
+
+						recordsWithContext.push({
+							...record,
+							argsVals,
+							measurement
+						});
+					}
+				}
+			}
+		}
+
+		return recordsWithContext;
+	}, [data]);
+
+	const selectedRecords = useMemo(
+		() => records.filter((record) => selectedIdSet.has(record.id)),
+		[records, selectedIdSet]
+	);
+
+	return useMemo<RunReportStackedContextValue>(
+		() => ({ ...selection, selectedRecords }),
+		[selection, selectedRecords]
 	);
 }
 
@@ -220,4 +235,10 @@ function StackedAdd(props: StackedAddProps) {
 	);
 }
 
-export { useRunReportStacked, ReportStackedContextProvider, StackedAdd };
+export {
+	useRunReportStacked,
+	useRunReportStackedSelection,
+	ReportStackedContextProvider,
+	StackedAdd
+};
+export type { RunReportStackedSelection };

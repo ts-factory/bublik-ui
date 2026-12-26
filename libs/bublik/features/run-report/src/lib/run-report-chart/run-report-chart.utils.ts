@@ -13,10 +13,55 @@ import {
 import { ReportChart } from '@/shared/types';
 import { DataZoomComponentOption } from 'echarts';
 
+import {
+	ChartPointIndexes,
+	getHoverX,
+	ReportHoverPoint
+} from '../run-report-hover-link';
+
 const ParamsSchema = z.object({
 	seriesIndex: z.number(),
 	dataIndex: z.number()
 });
+
+/** The point a series of the chart has at a data index. */
+function getReportChartPoint(
+	chart: ReportChart,
+	seriesIndex: number,
+	dataIndex: number
+): ReportHoverPoint | null {
+	const series = chart.data[seriesIndex];
+	const point = series?.points[dataIndex];
+
+	if (!point) return null;
+
+	return { x: getHoverX(point[chart.axis_x.key]), series: series.series ?? '' };
+}
+
+/** Where the chart has a point, or an x value when the point has no series. */
+function getReportChartIndexes(
+	chart: ReportChart,
+	point: ReportHoverPoint
+): ChartPointIndexes | null {
+	const findPoint = (series: ReportChart['data'][number]) =>
+		series.points.findIndex(
+			(item) => getHoverX(item[chart.axis_x.key]) === point.x
+		);
+	const seriesIndex = chart.data.findIndex((series) =>
+		point.series === undefined
+			? findPoint(series) >= 0
+			: (series.series ?? '') === point.series
+	);
+	const dataIndex = seriesIndex < 0 ? -1 : findPoint(chart.data[seriesIndex]);
+
+	if (dataIndex < 0) return null;
+
+	return {
+		seriesIndex: [seriesIndex],
+		dataIndex,
+		tooltipSeriesIndex: seriesIndex
+	};
+}
 
 interface RunReportChartConfigOptions {
 	chart: ReportChart;
@@ -49,6 +94,8 @@ function resolveRunReportChartOptions(
 				d?.[chart.axis_y.key]
 			]) as (string | number)[][],
 			color: getColorByIdx(idx),
+			// A point the table of the record points at has to stand out
+			emphasis: { scale: 1.8 },
 			itemStyle: {
 				color: (params: unknown) => {
 					const parsedParams = ParamsSchema.safeParse(params);
@@ -137,4 +184,9 @@ function resolveRunReportChartOptions(
 	};
 }
 
-export { resolveRunReportChartOptions, ParamsSchema };
+export {
+	getReportChartIndexes,
+	getReportChartPoint,
+	resolveRunReportChartOptions,
+	ParamsSchema
+};

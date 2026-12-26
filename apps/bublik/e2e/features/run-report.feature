@@ -154,6 +154,14 @@ Feature: Run report
     Given I click a table cell with a result
     Then the preview links to the log, the run and the result
 
+  @report @needs-report
+  Scenario: The chart and the table of a record point at the same value
+    Given I open a rendered report
+    When I point at a value in the table of a record
+    Then the chart of the record shows the tooltip of that value
+    When I point at the chart of the record
+    Then the table marks the row the chart points at
+
   @report @needs-report @url-params
   Scenario: Selecting charts for stacked mode records them in the URL
     Given I open a rendered report

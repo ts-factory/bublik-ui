@@ -21,17 +21,21 @@ import { LinkToSourceContainer } from '@/bublik/features/link-to-source';
 import { LinkWithProject } from '@/bublik/features/projects';
 import { useDefaultLogMode } from '@/bublik/features/user-preferences';
 
+import { RunReportComparePickerContainer } from '../run-report-compare/run-report-compare-picker.container';
+
 const IsOpenParam = withDefault(BooleanParam, true);
 
 interface RunReportHeaderProps {
 	label: string;
 	runId: number;
+	/** The open report: with it the header offers to compare it with another run. */
+	configId?: number;
 	details: RunDetailsAPIResponse;
 }
 
 function RunReportHeader(props: RunReportHeaderProps) {
 	const logMode = useDefaultLogMode();
-	const { label, runId, details } = props;
+	const { label, runId, configId, details } = props;
 	const [isModeFull, setIsModeFull] = useQueryParam('isFullMode', IsOpenParam);
 
 	return (
@@ -53,6 +57,17 @@ function RunReportHeader(props: RunReportHeaderProps) {
 								isFullMode={isModeFull}
 								onToggleClick={() => setIsModeFull(!isModeFull)}
 							/>
+							{configId !== undefined ? (
+								<RunReportComparePickerContainer
+									current={{
+										id: runId,
+										start: details.start,
+										tags: details.important_tags
+									}}
+									configId={configId}
+									projectId={details.project_id}
+								/>
+							) : null}
 							<LinkToSourceContainer runId={runId.toString()} />
 							<ButtonTw asChild variant="secondary" size="xss">
 								<LinkWithProject to={routes.run({ runId })}>
