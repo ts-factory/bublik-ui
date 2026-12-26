@@ -45,4 +45,27 @@ describe('getFormattedMarkdown', () => {
 		expect(markdown).toContain(formatUnixTimestampToTimezone(timestamp));
 		expect(markdown).toContain('message');
 	});
+
+	test('puts a multi-line objective on one line of the header', () => {
+		const markdown = getFormattedMarkdown({
+			...baseProps,
+			globalFilter: [],
+			hashes: ['abc'],
+			objectives: [
+				[
+					'Ping the peer.',
+					'',
+					'        Every reply has the same `ttl`:',
+					'        - direct link',
+					''
+				].join('\n')
+			]
+		});
+
+		expect(markdown).toContain(
+			'Test Name: sample-test\n' +
+				'Test Objective: Ping the peer. Every reply has the same `ttl`: - direct link\n' +
+				'Hash: abc\n'
+		);
+	});
 });

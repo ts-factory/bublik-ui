@@ -258,8 +258,11 @@ export function getFormattedMarkdown(
 		markdown += `Test Name: ${options.name}\n`;
 
 		if (options.objectives?.length) {
+			// An objective may take several indented lines, and this is one
+			// line of the header
 			options.objectives.forEach(
-				(ob) => (markdown += `Test Objective: ${ob}\n`)
+				(ob) =>
+					(markdown += `Test Objective: ${ob.replace(/\s+/g, ' ').trim()}\n`)
 			);
 		}
 

@@ -12,6 +12,7 @@ import {
 	GetLogJsonInputs,
 	ResultLogAPIResponse,
 	RootBlock,
+	RunDataResults,
 	TreeDataAPIResponse
 } from '@/shared/types';
 import { transformLogTree } from '@/shared/utils';
@@ -26,7 +27,6 @@ import {
 	BublikHttpError,
 	isBublikParsableError
 } from '../error-handling';
-import { ResultsAndVerdictsForIteration } from './run-endpoints';
 
 const RawLogAttachment = z.object({
 	type: z.literal('text').describe('type of attachment'),
@@ -393,21 +393,24 @@ export const logEndpoints = {
 				}
 
 				try {
-					const [blocksJson, artifactsAndVerdicts] = (await Promise.all([
+					const [blocksJson, resultDetails] = (await Promise.all([
 						fetchJson<RootBlock>(jsonUrl.data.url, api.signal),
-						baseQuery(withApiV2(`/results/${id}/artifacts_and_verdicts`))
-					])) as [RootBlock, QueryReturnValue<ResultsAndVerdictsForIteration>];
+						baseQuery(withApiV2(`/results/${id}`))
+					])) as [
+						RootBlock,
+						QueryReturnValue<{ result?: ResultDetailsForLog }>
+					];
 
-					if (artifactsAndVerdicts.error) {
-						console.error(artifactsAndVerdicts.error);
+					if (resultDetails.error) {
+						console.error(resultDetails.error);
 					}
 
-					const blocksWithAddedVerdictsAndArtifacts = artifactsAndVerdicts.data
-						? addArtifactsVerdicts(blocksJson, artifactsAndVerdicts.data)
+					const blocksWithResultDetails = resultDetails.data?.result
+						? addResultDetails(blocksJson, resultDetails.data.result)
 						: blocksJson;
 
 					const result = await fixPagesCountForAllView(
-						blocksWithAddedVerdictsAndArtifacts,
+						blocksWithResultDetails,
 						id,
 						api,
 						() => fetchPagesCount(id, api, baseQuery)
@@ -438,9 +441,22 @@ export const logEndpoints = {
 	})
 };
 
-function addArtifactsVerdicts(
+/** What the log header takes from the details of the result */
+export type ResultDetailsForLog = Partial<
+	Pick<RunDataResults, 'obtained_result' | 'artifacts' | 'objective'>
+>;
+
+/**
+ * Puts the objective, the verdicts and the artifacts the server has for
+ * the result into the header of its log.
+ *
+ * The server got them from the test itself, while the log converter may
+ * change them on the way: it can lose the line breaks of the objective.
+ * What the server does not have is left as it is in the log.
+ */
+export function addResultDetails(
 	logBlocks: RootBlock,
-	artifactsAndVerdicts: ResultsAndVerdictsForIteration
+	result: ResultDetailsForLog
 ): RootBlock {
 	return createNextState(logBlocks, (s) => {
 		const teLog = s.root.find((b) => b.type === 'te-log');
@@ -449,19 +465,25 @@ function addArtifactsVerdicts(
 		const logMeta = teLog.content.find((b) => b.type === 'te-log-meta');
 		if (!logMeta) return;
 
-		if (artifactsAndVerdicts.verdicts.length) {
-			logMeta.meta.verdicts = artifactsAndVerdicts.verdicts.map((v) => ({
+		const verdicts = result.obtained_result?.verdicts ?? [];
+		const artifacts = result.artifacts ?? [];
+
+		if (verdicts.length) {
+			logMeta.meta.verdicts = verdicts.map((verdict) => ({
 				level: 'RING', // default to this level since level is not provided by API
-				verdict: v.value
+				verdict
 			}));
 		}
 
-		if (artifactsAndVerdicts.artifacts.length) {
-			logMeta.meta.artifacts = artifactsAndVerdicts.artifacts.map((v) => ({
+		if (artifacts.length) {
+			logMeta.meta.artifacts = artifacts.map((artifact) => ({
 				level: 'RING', // default to this level since level is not provided by API
-				artifact: v.value
+				artifact
 			}));
 		}
+
+		// Older servers do not send the objective
+		if (result.objective) logMeta.meta.objective = result.objective;
 	});
 }
 

@@ -395,6 +395,30 @@ function VerdictsTable(props: VerdictsTableProps) {
 	);
 }
 
+/**
+ * The text keeps the indent of the file it was written in, and markdown takes
+ * four spaces after a blank line for a code block. The indent the lines share
+ * goes away. A first line that starts right after the opening tag has no
+ * indent of its own and is left out of the count; on a line of its own it is
+ * counted, so that what is nested under it stays nested.
+ */
+function dedent(text: string): string {
+	const lines = text.trimEnd().split('\n');
+	const start = lines.findIndex((line) => line.trim() !== '');
+	if (start === -1) return '';
+
+	const [first, ...rest] = lines.slice(start);
+	const counted = start === 0 ? rest : [first, ...rest];
+	const indents = counted
+		.filter((line) => line.trim() !== '')
+		.map((line) => line.length - line.trimStart().length);
+	const indent = indents.length ? Math.min(...indents) : 0;
+
+	return [first.trimStart(), ...rest.map((line) => line.slice(indent))].join(
+		'\n'
+	);
+}
+
 interface MetaInfoItemProps {
 	icon?: ReactNode;
 	label: string;
@@ -402,10 +426,12 @@ interface MetaInfoItemProps {
 	href?: string;
 	className?: string;
 	withBorder?: boolean;
+	/** Render the value as markdown. Copying still gives the source text. */
+	markdown?: boolean;
 }
 
 function MetaInfoItem(props: MetaInfoItemProps) {
-	const { icon, label, value, href, className, withBorder } = props;
+	const { icon, label, value, href, className, withBorder, markdown } = props;
 	const [, copy] = useCopyToClipboard();
 
 	const handleCopy = (text: string) => {
@@ -428,7 +454,11 @@ function MetaInfoItem(props: MetaInfoItemProps) {
 				!href && 'cursor-pointer hover:bg-gray-50',
 				withBorder && isLong && 'border-t border-b border-border-primary'
 			)}
-			onClick={() => handleCopy(value.toString())}
+			onClick={(event) => {
+				// A link inside the rendered markdown opens, it does not copy.
+				if ((event.target as Element).closest('a')) return;
+				handleCopy(value.toString());
+			}}
 		>
 			<div className="flex items-center gap-1 text-sm text-text-primary font-semibold min-w-0 self-center">
 				{icon ? (
@@ -448,14 +478,25 @@ function MetaInfoItem(props: MetaInfoItemProps) {
 				</a>
 			) : (
 				<div className={cn('flex items-start gap-1 min-w-0 pr-8')}>
-					<pre
-						className={cn(
-							'text-sm text-gray-800 whitespace-pre-wrap break-words',
-							className
-						)}
-					>
-						{value}
-					</pre>
+					{markdown ? (
+						<Markdown
+							className={cn(
+								'text-sm text-gray-800 break-words min-w-0 [&>p+p]:mt-2',
+								className
+							)}
+						>
+							{dedent(value.toString())}
+						</Markdown>
+					) : (
+						<pre
+							className={cn(
+								'text-sm text-gray-800 whitespace-pre-wrap break-words',
+								className
+							)}
+						>
+							{value}
+						</pre>
+					)}
 					<CopyIcon />
 				</div>
 			)}
@@ -716,6 +757,7 @@ function MetaInformation(props: MetaInformationProps) {
 					value={objective}
 					className="max-w-2xl"
 					withBorder
+					markdown
 				/>
 			) : null}
 			{description ? (
