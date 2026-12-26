@@ -69,6 +69,11 @@ class IssueResultsPage {
 		return this.root.getByRole('heading', { level: 1 });
 	}
 
+	/** The issue's ID in Bublik, after its title. */
+	get number(): Locator {
+		return this.root.getByTestId('issue-number');
+	}
+
 	/** The facts block the issue page shows too: Key, Rules, Created, Updated. */
 	get header(): Locator {
 		return this.root.getByTestId('issue-detail-header');
@@ -190,8 +195,9 @@ class IssueResultsPage {
 	async expectLoaded(title: string): Promise<void> {
 		await expect(this.root).toBeVisible({ timeout: 30_000 });
 		await expect(this.heading).toHaveText(title, { timeout: 30_000 });
+		await expect(this.number).toHaveText(/^#\d+$/);
 		await expect(this.page).toHaveTitle(
-			new RegExp(`${escapeRegExp(title)} - Issue Results - Bublik$`),
+			new RegExp(`#\\d+ ${escapeRegExp(title)} - Issue Results - Bublik$`),
 			{ timeout: 15_000 }
 		);
 		await this.expectReady();

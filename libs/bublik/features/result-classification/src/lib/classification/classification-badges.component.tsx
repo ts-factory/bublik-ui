@@ -397,6 +397,34 @@ export function RuleActiveBadge({ active, ...rest }: RuleActiveBadgeProps) {
 	);
 }
 
+export interface IssueNumberChipProps {
+	issueId: number;
+	closed?: boolean;
+}
+
+/**
+ * The issue's own number, with the face `BugKeyChip` gives it for want of a
+ * key. Lower than that chip, as a run's number is: it stands beside the small
+ * title of a page header, where the chip's full height reads as a button.
+ */
+export function IssueNumberChip({ issueId, closed }: IssueNumberChipProps) {
+	return (
+		<Tooltip content="Issue number in Bublik">
+			<Badge
+				className={cn(
+					BUG_KEY_BADGE_CLASS,
+					'shrink-0 py-0 px-1.5 leading-4 bg-badge-0 normal-case tracking-normal font-mono'
+				)}
+				data-testid="issue-number"
+			>
+				<span className={cn(closed && 'line-through opacity-60')}>
+					{`#${issueId}`}
+				</span>
+			</Badge>
+		</Tooltip>
+	);
+}
+
 export interface ProjectBadgeProps extends BadgeExtras {
 	name: string;
 }

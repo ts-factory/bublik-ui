@@ -19,6 +19,7 @@ import {
 } from '../classification/classification.constants';
 import {
 	BugKeyChip,
+	IssueNumberChip,
 	IssueStateBadge
 } from '../classification/classification-badges.component';
 import { DescriptionBlock } from '../classification/description-cell.component';
@@ -48,12 +49,19 @@ export function IssueHeaderBar({
 			label={
 				<div className="flex items-center min-w-0 gap-2">
 					{issue ? (
-						<h1
-							className="text-[0.75rem] font-semibold leading-[0.875rem] text-text-primary truncate"
-							title={issue.title}
-						>
-							{issue.title}
-						</h1>
+						<>
+							<h1
+								className="text-[0.75rem] font-semibold leading-[0.875rem] text-text-primary truncate"
+								title={issue.title}
+							>
+								{issue.title}
+							</h1>
+							{/* After the title, as the description popover has it. */}
+							<IssueNumberChip
+								issueId={issue.id}
+								closed={issue.state === 'closed'}
+							/>
+						</>
 					) : (
 						<Skeleton className="w-48 h-4 rounded" />
 					)}

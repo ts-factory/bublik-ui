@@ -57,7 +57,10 @@ export const IssueResultsPage = () => {
 			: skipToken
 	);
 
-	useTabTitleWithPrefix([issue?.title, 'Issue Results - Bublik']);
+	useTabTitleWithPrefix([
+		issue ? `#${issue.id} ${issue.title}` : undefined,
+		'Issue Results - Bublik'
+	]);
 
 	if (numericIssueId === undefined) {
 		return (
