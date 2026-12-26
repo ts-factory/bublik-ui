@@ -6,6 +6,7 @@ import { afterEach, describe, expect, vi } from 'vitest';
 import type { GetLogJsonInputs, RootBlock } from '@/shared/types';
 
 import {
+	addResultDetails,
 	constructJsonUrl,
 	fetchJson,
 	fixPagesCountForAllView,
@@ -171,6 +172,80 @@ const createApi = (
 	({
 		getState: () => ({ bublikApi: { queries } })
 	} as unknown as BaseQueryApi);
+
+const createLogWithMeta = (meta: Record<string, unknown>): RootBlock =>
+	({
+		version: 'v1',
+		root: [
+			{
+				type: 'te-log',
+				pagination: { cur_page: 1, pages_count: 1 },
+				content: [{ type: 'te-log-meta', meta }]
+			}
+		]
+	} as unknown as RootBlock);
+
+const getLogMeta = (log: RootBlock): Record<string, unknown> => {
+	const teLog = log.root.find((b) => b.type === 'te-log');
+	const logMeta = teLog?.content.find((b) => b.type === 'te-log-meta');
+
+	return (logMeta as { meta: Record<string, unknown> }).meta;
+};
+
+describe('addResultDetails', () => {
+	test('takes the objective of the result over the one of the log', () => {
+		const log = createLogWithMeta({
+			objective: 'Ping the peer.Every reply must come back.'
+		});
+		const objective = 'Ping the peer.\n\nEvery reply must come back.';
+
+		const patched = addResultDetails(log, { objective });
+
+		expect(getLogMeta(patched).objective).toBe(objective);
+	});
+
+	test.each([{}, { objective: '' }])(
+		'keeps the objective of the log when the result gives %j',
+		(result) => {
+			const log = createLogWithMeta({ objective: 'Ping the peer.' });
+
+			const patched = addResultDetails(log, result);
+
+			expect(getLogMeta(patched).objective).toBe('Ping the peer.');
+		}
+	);
+
+	test('takes the verdicts and the artifacts of the result', () => {
+		const log = createLogWithMeta({
+			verdicts: [{ level: 'ERROR', verdict: 'From the log' }]
+		});
+
+		const patched = addResultDetails(log, {
+			obtained_result: { result_type: 'FAILED', verdicts: ['No reply'] },
+			artifacts: ['ttl=64']
+		});
+
+		expect(getLogMeta(patched).verdicts).toEqual([
+			{ level: 'RING', verdict: 'No reply' }
+		]);
+		expect(getLogMeta(patched).artifacts).toEqual([
+			{ level: 'RING', artifact: 'ttl=64' }
+		]);
+	});
+
+	test('keeps the verdicts of the log when the result has none', () => {
+		const verdicts = [{ level: 'ERROR', verdict: 'From the log' }];
+		const log = createLogWithMeta({ verdicts });
+
+		const patched = addResultDetails(log, {
+			obtained_result: { result_type: 'FAILED', verdicts: [] },
+			artifacts: []
+		});
+
+		expect(getLogMeta(patched).verdicts).toEqual(verdicts);
+		expect(getLogMeta(patched).artifacts).toBeUndefined();
+	});
+});
 
 describe('constructJsonUrl', () => {
 	test('it constructs the correct URL without page', () => {
