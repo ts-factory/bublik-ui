@@ -16,6 +16,10 @@ const applyGlobalFilter =
 		// We handle only subtrees moving on (strict checking)
 		if (!isPresentInSomeParent) return true;
 
+		// The row a filter is set on stays even when nothing under it is left
+		// to show: its badge is how the filter is taken off again.
+		if (filters.some((filter) => filter.rowId === row.id)) return true;
+
 		const columnsForCheck = filters.map((filter) => filter.columnId);
 
 		return columnsForCheck.some((columnId) => !!row.getValue(columnId));

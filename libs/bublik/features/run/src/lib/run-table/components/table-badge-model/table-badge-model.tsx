@@ -275,7 +275,9 @@ function TableBadgeModel({
 		);
 	}
 
-	if (!value)
+	// A count that fell to zero while its results are open or its filter is on
+	// keeps its badge: clicking it is how they are closed again.
+	if (!value && !isActive)
 		return <span className="border border-transparent px-2">{0}</span>;
 
 	return (
@@ -288,7 +290,7 @@ function TableBadgeModel({
 			onClick={handleClick}
 			onContextMenu={handleClick}
 		>
-			{value}
+			{value || 0}
 		</Badge>
 	);
 }
