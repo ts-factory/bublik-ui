@@ -27,8 +27,7 @@ import {
 	isInFilter,
 	createRequestRemover,
 	createRequestAdder,
-	toggleRowExpanded,
-	getRowValues
+	toggleRowExpanded
 } from '../../utils';
 import { OpenTooltip } from '../open-tooltip';
 import { RowState, useRunTableRowState } from '../../../hooks';
@@ -105,7 +104,13 @@ function TableBadgeModel({
 
 	const packageIds = getAllPackageIdsRecursively(table, rowId, isPackage);
 	const testIds = getAllPackageIdsRecursively(table, rowId, isTest);
-	const rowsValues = getRowValues(row);
+
+	/** The tests under the row that have a count of their own in this column. */
+	function getTestIdsWithValue(): string[] {
+		const rowsById = table.getPreFilteredRowModel().rowsById;
+
+		return testIds.filter((id) => Boolean(rowsById[id]?.getValue(columnId)));
+	}
 
 	/**
   |--------------------------------------------------
@@ -155,7 +160,7 @@ function TableBadgeModel({
 	function handleCtrlExpand() {
 		if (!isPackageInFilter) setGlobalFilter(add(rowId, columnId)(globalFilter));
 
-		const filteredIds = testIds.filter((id) => rowsValues[columnId]);
+		const filteredIds = getTestIdsWithValue();
 
 		const newRowState: RowState[] = filteredIds.map((rowId) => {
 			const currentState = rowState[rowId]?.requests || {};
@@ -209,7 +214,7 @@ function TableBadgeModel({
 			if (!e.ctrlKey && !forceCtrl) return handleWithoutControl();
 
 			// 2. If rows with corresponding ids are open with results
-			const rowsWithValue = testIds.filter((id) => rowsValues[columnId]);
+			const rowsWithValue = getTestIdsWithValue();
 
 			const isOpenAndInFilter = rowsWithValue.every(
 				(rowId) => columnId in (rowState[rowId]?.requests || {})
