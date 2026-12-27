@@ -75,6 +75,25 @@ describe('components/Badge', () => {
 			expect(getByTestId('tw-badge').className).toContain('cursor-pointer');
 		});
 
+		it('should fill a selected triage count solid, as the other counts do', () => {
+			const { getByTestId } = render(
+				<Badge
+					variant={BadgeVariants.TriageActive}
+					isSelected
+					onClick={vi.fn()}
+				>
+					3
+				</Badge>
+			);
+			const classes = getByTestId('tw-badge').className.split(' ');
+
+			expect(classes).toContain('bg-bg-triage');
+			expect(classes).toContain('text-white');
+			// The pale wash and the violet ink of the unselected chip are gone.
+			expect(classes).not.toContain('bg-badge-2');
+			expect(classes).not.toContain('text-text-triage');
+		});
+
 		it.each([
 			[BadgeVariants.Unexpected, 'border-text-unexpected'],
 			[BadgeVariants.Triage, 'border-text-triage'],

@@ -40,15 +40,35 @@ describe('withLaterColumnDefaults', () => {
 				{ [ColumnId.Objective]: false },
 				{ [ColumnId.Duration]: false }
 			)
-		).toEqual({ [ColumnId.Objective]: false, [ColumnId.Duration]: false });
+		).toEqual({
+			[ColumnId.Objective]: false,
+			[ColumnId.Duration]: false,
+			[ColumnId.Untriaged]: false
+		});
 	});
 
 	it('keeps a saved choice for that column', () => {
-		const saved = { [ColumnId.Duration]: true };
+		const saved = { [ColumnId.Duration]: true, [ColumnId.Untriaged]: true };
 
-		expect(withLaterColumnDefaults(saved, { [ColumnId.Duration]: false })).toBe(
-			saved
-		);
+		expect(
+			withLaterColumnDefaults(saved, {
+				[ColumnId.Duration]: false,
+				[ColumnId.Untriaged]: false
+			})
+		).toBe(saved);
+	});
+
+	it('hides Untriaged for a visibility saved before the column existed', () => {
+		expect(
+			withLaterColumnDefaults(
+				{ [ColumnId.Objective]: true, [ColumnId.Duration]: true },
+				{ [ColumnId.Duration]: false, [ColumnId.Untriaged]: false }
+			)
+		).toEqual({
+			[ColumnId.Objective]: true,
+			[ColumnId.Duration]: true,
+			[ColumnId.Untriaged]: false
+		});
 	});
 });
 

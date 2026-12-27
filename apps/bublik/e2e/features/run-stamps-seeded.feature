@@ -56,6 +56,14 @@ Feature: Rules stamp runs imported after them
     When I pick Untriaged in the Classification filter
     Then the pin's results are all still listed
 
+  # The run table counts the same failures per test and package. The column is
+  # hidden until asked for, and its count opens those results and no others.
+  @run @issues @needs-classification
+  Scenario: The Untriaged column opens the unclassified failures of the unruled pin's test
+    Given the seed left a pin of a run imported later without any rule
+    When I show the Untriaged column and open the pin's test from its count
+    Then as many results are listed as the count says, none of them stamped
+
   @run @issues @needs-classification
   Scenario: A result stamped under several issues shows one stamp per issue
     Given the seed wrote rules of several open issues over one pin of a run imported later

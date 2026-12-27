@@ -19,7 +19,8 @@ import {
 	getTotalRunStats,
 	getRunRunStats,
 	getExpectedTotal,
-	getUnexpectedTotal
+	getUnexpectedTotal,
+	getUntriaged
 } from '@/bublik/run-utils';
 
 import { createRunColumn } from './utils';
@@ -211,6 +212,23 @@ const columnConfigs: RunTableColumnConfig[] = [
 				className="text-text-unexpected"
 			/>
 		)
+	},
+	{
+		id: ColumnId.Untriaged,
+		header: 'Untriaged',
+		accessor: getUntriaged,
+		variant: BadgeVariants.TriageActive,
+		// Of any result: what makes them one group is that they are unexpected
+		// and nobody has classified them, which the server tells by itself.
+		results: [],
+		untriaged: true,
+		icon: (
+			<Icon
+				name="TriangleExclamationMark"
+				size={16}
+				className="text-text-triage"
+			/>
+		)
 	}
 ];
 
@@ -223,6 +241,7 @@ export function getResultFilterForColumnId(
 
 	return {
 		results: config?.results ?? [],
-		resultProperties: config?.resultProperties ?? []
+		resultProperties: config?.resultProperties ?? [],
+		...(config?.untriaged ? { untriaged: true } : {})
 	};
 }

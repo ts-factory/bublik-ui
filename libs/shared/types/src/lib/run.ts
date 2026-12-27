@@ -47,7 +47,8 @@ export const RunStatsColumnSchema = z.enum([
 	'total',
 	'total_expected',
 	'total_unexpected',
-	'duration'
+	'duration',
+	'untriaged'
 ]);
 
 export type RunStatsColumn = z.infer<typeof RunStatsColumnSchema>;
@@ -104,6 +105,8 @@ export type ResultTableAPIQuery = {
 export type ResultTableFilter = {
 	results: RESULT_TYPE[];
 	resultProperties: RESULT_PROPERTIES[];
+	/** Keep only the failures nobody has classified. */
+	untriaged?: boolean;
 };
 
 export type ResultTableAPIQueryWithFilter = ResultTableAPIQuery & {
@@ -123,7 +126,12 @@ export const RunStatsSchema = z.object({
 	failed_unexpected: z.number(),
 	skipped: z.number(),
 	skipped_unexpected: z.number(),
-	abnormal: z.number()
+	abnormal: z.number(),
+	/**
+	 * The failures nobody has classified. Not one more kind of result: they
+	 * are counted in the fields above too. Absent on servers that predate it.
+	 */
+	untriaged: z.number().optional()
 });
 
 export type RunStats = z.infer<typeof RunStatsSchema>;

@@ -26,6 +26,7 @@ export const enum ColumnId {
 	SkippedExpected = 'SKIPPED_EXPECTED',
 	SkippedUnexpected = 'SKIPPED_UNEXPECTED',
 	Abnormal = 'ABNORMAL',
+	Untriaged = 'UNTRIAGED',
 	Duration = 'DURATION',
 	Objective = 'Objective',
 	Comments = 'Notes'
@@ -45,5 +46,7 @@ export interface RunTableColumnConfig {
 	variant: BadgeVariants;
 	resultProperties?: RESULT_PROPERTIES[];
 	results: RESULT_TYPE[];
+	/** Narrow the results to the failures nobody has classified. */
+	untriaged?: boolean;
 	icon?: ReactNode;
 }

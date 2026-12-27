@@ -26,6 +26,7 @@ export const createRunColumn = (
 					columnId={config.id}
 					results={config.results}
 					resultProperties={config.resultProperties}
+					untriaged={config.untriaged}
 					table={table}
 					row={row}
 					value={value}

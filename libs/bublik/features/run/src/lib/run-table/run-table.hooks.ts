@@ -147,7 +147,7 @@ function hasStoredColumnVisibility(
  * state from before one has no key for it, which TanStack reads as visible, so
  * the column takes its default visibility instead.
  */
-const LATER_COLUMN_IDS: ColumnId[] = [ColumnId.Duration];
+const LATER_COLUMN_IDS: ColumnId[] = [ColumnId.Duration, ColumnId.Untriaged];
 
 export function withLaterColumnDefaults(
 	saved: VisibilityState,

@@ -101,12 +101,14 @@ export function buildResultsTableParams({
 	selector,
 	testName,
 	results,
-	resultProperties
+	resultProperties,
+	untriaged
 }: {
 	selector: ResultTableAPIQueryWithFilter['selectors'][number];
 	testName: string;
 	results: string;
 	resultProperties: string;
+	untriaged?: boolean;
 }): Record<string, string | number> {
 	const params: Record<string, string | number> = {
 		parent_id: selector.parentId,
@@ -116,6 +118,7 @@ export function buildResultsTableParams({
 
 	if (results) params.results = results;
 	if (resultProperties) params.result_properties = resultProperties;
+	if (untriaged) params.untriaged = 'true';
 
 	return params;
 }
@@ -271,8 +274,15 @@ export function mergeRuns(runs: Array<[number, RunData]>): Array<MergedRun> {
 				skipped_unexpected: 0
 			};
 
+			// Absent when any of the servers predates the field: a sum of the
+			// rest would read as a count of them all.
+			const untriaged = stats.every((curr) => curr.untriaged !== undefined)
+				? stats.reduce((total, curr) => total + (curr.untriaged ?? 0), 0)
+				: undefined;
+
 			return stats.reduce<RunStats>(
 				(acc, curr) => ({
+					...acc,
 					abnormal: acc.abnormal + curr.abnormal,
 					failed: acc.failed + curr.failed,
 					passed: acc.passed + curr.passed,
@@ -281,7 +291,7 @@ export function mergeRuns(runs: Array<[number, RunData]>): Array<MergedRun> {
 					passed_unexpected: acc.passed_unexpected + curr.passed_unexpected,
 					skipped_unexpected: acc.skipped_unexpected + curr.skipped_unexpected
 				}),
-				DEFAULT_STATS
+				{ ...DEFAULT_STATS, untriaged }
 			);
 		}
 	}
@@ -350,7 +360,8 @@ export const runEndpoints = {
 								selector,
 								testName,
 								results,
-								resultProperties
+								resultProperties,
+								untriaged: props.untriaged
 							});
 
 							return fetchWithBQ({

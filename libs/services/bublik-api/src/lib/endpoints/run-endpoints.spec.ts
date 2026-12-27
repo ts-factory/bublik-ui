@@ -4,7 +4,11 @@ import { describe, expect, it } from 'vitest';
 
 import { RESULT_TYPE, RunData } from '@/shared/types';
 
-import { mergeRuns, toResultsFilterParam } from './run-endpoints';
+import {
+	buildResultsTableParams,
+	mergeRuns,
+	toResultsFilterParam
+} from './run-endpoints';
 
 const EVERY_FILTERABLE_STATUS = [
 	RESULT_TYPE.Passed,
@@ -48,6 +52,25 @@ describe('toResultsFilterParam', () => {
 
 	it('sends no filter when nothing is asked for', () => {
 		expect(toResultsFilterParam([])).toBe('');
+	});
+});
+
+describe('buildResultsTableParams', () => {
+	const request = {
+		selector: { parentId: 7, startExecSeqno: 3 },
+		testName: 'ping',
+		results: '',
+		resultProperties: ''
+	};
+
+	it('asks for the untriaged results only when told to', () => {
+		expect(buildResultsTableParams(request)).not.toHaveProperty('untriaged');
+		expect(buildResultsTableParams({ ...request, untriaged: true })).toEqual({
+			parent_id: 7,
+			test_name: 'ping',
+			start_exec_seqno: 3,
+			untriaged: 'true'
+		});
 	});
 });
 
@@ -97,6 +120,30 @@ describe('mergeRuns', () => {
 		]);
 
 		expect(merged.duration).toBeUndefined();
+	});
+
+	function withUntriaged(untriaged: number | undefined): RunData {
+		const tree = root(undefined);
+
+		return { ...tree, stats: { ...tree.stats, untriaged } };
+	}
+
+	it('sums the untriaged results of the merged nodes', () => {
+		const [merged] = mergeRuns([
+			[1, withUntriaged(2)],
+			[2, withUntriaged(3)]
+		]);
+
+		expect(merged.stats.untriaged).toBe(5);
+	});
+
+	it('leaves the untriaged count out when a server does not send it', () => {
+		const [merged] = mergeRuns([
+			[1, withUntriaged(2)],
+			[2, withUntriaged(undefined)]
+		]);
+
+		expect(merged.stats.untriaged).toBeUndefined();
 	});
 
 	const TEST_IDS: Record<string, number> = {

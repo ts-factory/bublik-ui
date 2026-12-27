@@ -76,7 +76,8 @@ export const DEFAULT_COLUMN_VISIBILITY: VisibilityState = {
 	[ColumnId.UnexpectedTotal]: false,
 	[ColumnId.Objective]: true,
 	[ColumnId.Comments]: false,
-	[ColumnId.Duration]: false
+	[ColumnId.Duration]: false,
+	[ColumnId.Untriaged]: false
 };
 
 const RUN_STATS_COLUMN_ID_MAP: Record<RunStatsColumn, ColumnId> = {
@@ -93,7 +94,8 @@ const RUN_STATS_COLUMN_ID_MAP: Record<RunStatsColumn, ColumnId> = {
 	total: ColumnId.Total,
 	total_expected: ColumnId.ExpectedTotal,
 	total_unexpected: ColumnId.UnexpectedTotal,
-	duration: ColumnId.Duration
+	duration: ColumnId.Duration,
+	untriaged: ColumnId.Untriaged
 };
 
 /** In table order: each total leads the columns it totals. */
@@ -109,6 +111,7 @@ const CONFIGURABLE_COLUMN_IDS = [
 	ColumnId.SkippedExpected,
 	ColumnId.SkippedUnexpected,
 	ColumnId.Abnormal,
+	ColumnId.Untriaged,
 	ColumnId.Duration,
 	ColumnId.Objective,
 	ColumnId.Comments
@@ -348,5 +351,6 @@ export const COLUMN_GROUPS: ColumnGroup[] = [
 		className: 'bg-gray-50'
 	},
 	{ id: 'Abnormal', label: '', columns: [ColumnId.Abnormal] },
+	{ id: 'Untriaged', label: '', columns: [ColumnId.Untriaged] },
 	{ id: 'Duration', label: '', columns: [ColumnId.Duration] }
 ];

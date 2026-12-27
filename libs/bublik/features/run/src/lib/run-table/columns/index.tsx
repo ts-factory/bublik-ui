@@ -32,6 +32,8 @@ interface GetColumnsOptions {
 	columnOrder?: ColumnId[];
 	/** Show durations as the session log does, from the user preferences */
 	durationUnits?: boolean;
+	/** Whether the server counts untriaged results: one that does not gets no column. */
+	hasUntriaged?: boolean;
 }
 
 function groupColumnsByOrder(
@@ -66,7 +68,8 @@ function getColumns({
 	projectId,
 	defaultColumns,
 	columnOrder,
-	durationUnits
+	durationUnits,
+	hasUntriaged = true
 }: GetColumnsOptions) {
 	const helper = createColumnHelper<RunData | MergedRun>();
 
@@ -170,7 +173,9 @@ function getColumns({
 			enableSorting: false,
 			meta: { className: 'text-right w-px px-0' }
 		}),
-		...badgeColumns,
+		...badgeColumns.filter(
+			(column) => hasUntriaged || column.id !== ColumnId.Untriaged
+		),
 		getDurationColumn({ durationUnits })
 	] as ColumnDef<RunData | MergedRun>[];
 	const columnsById = new Map(

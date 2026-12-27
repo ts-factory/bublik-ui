@@ -35,6 +35,7 @@ function getColumnIcon(columnId: string): ReactNode {
 	if (id.includes('unexpected')) return toolbarIcon['unexpected'];
 	if (id.includes('expected')) return toolbarIcon['expected'];
 	if (id.includes('abnormal')) return toolbarIcon['abnormal'];
+	if (id.includes('untriaged')) return toolbarIcon['untriaged'];
 
 	return null;
 }
@@ -60,8 +61,13 @@ export const Toolbar = ({
 		[columnOrder]
 	);
 
+	// The order lists every column; the table may lack one the server has no
+	// data for, and `table.getColumn` logs an error for those.
+	const columnsById = new Map(
+		table.getAllLeafColumns().map((column) => [column.id, column])
+	);
 	const items: ColumnVisibilityItem[] = sortableColumnIds.flatMap((id) => {
-		const column = table.getColumn(id);
+		const column = columnsById.get(id);
 
 		if (!column) return [];
 

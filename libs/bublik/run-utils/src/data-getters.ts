@@ -7,7 +7,7 @@ export const getStats =
 	(data?: RunData | MergedRun | null): number | null => {
 		if (!data) return null;
 
-		return keys.reduce((acc, key) => data.stats[key] + acc, 0);
+		return keys.reduce((acc, key) => (data.stats[key] ?? 0) + acc, 0);
 	};
 
 export const getTreeNode = (data?: RunData | MergedRun | null) => {
@@ -66,6 +66,11 @@ export const getSkippedUnexpected = (data?: RunData | MergedRun | null) => {
 
 export const getAbnormal = (data?: RunData | MergedRun | null) => {
 	return getStats(['abnormal'])(data);
+};
+
+/** The failures nobody has classified; null when the server does not count them. */
+export const getUntriaged = (data?: RunData | MergedRun | null) => {
+	return data?.stats.untriaged ?? null;
 };
 
 export const getExpectedTotal = (data?: RunData | MergedRun | null) => {

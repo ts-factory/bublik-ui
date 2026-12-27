@@ -573,6 +573,66 @@ test.describe('Rules stamp runs imported after them', () => {
 	);
 
 	test(
+		"The Untriaged column opens the unclassified failures of the unruled pin's test",
+		SEEDED,
+		async ({ page }) => {
+			const runPage = new RunPage(page);
+			const stamps = new ResultStamps(page);
+			let pair!: TwinPin;
+			let pinned = 0;
+			let untriaged = 0;
+			let table!: Locator;
+
+			await given(
+				'the seed left a pin of a run imported later without any rule',
+				() => {
+					const seeded = seededClassification(requireManifest());
+					pair = requireCapability(
+						twinPins(seeded).find((candidate) => !candidate.rules.length),
+						'no pin of an applies-to run is left without rules'
+					);
+					pinned = (pair.twin.pinnedResults ?? []).filter(
+						(result) => result.pin === pair.pin.planId
+					).length;
+				}
+			);
+			await when(
+				"I show the Untriaged column and open the pin's test from its count",
+				async () => {
+					const testName = pair.path[pair.path.length - 1];
+
+					await runPage.goto(pair.runId);
+					await runPage.expectLoaded(pair.twin.expectedRuns[0].name);
+					await runPage.expandPackagePath(pair.path.slice(0, -1));
+
+					const testRow = runPage.testNodeRow(testName).first();
+					await expect(testRow).toBeVisible({ timeout: 60_000 });
+					// The Columns menu toggles: a project that shows Untriaged by
+					// default would have it hidden here. Asked of the header, not
+					// of the row's badge: a count of zero has no badge either.
+					if (!(await runPage.headerColumnOrder()).includes('UNTRIAGED')) {
+						await runPage.showColumn('Untriaged');
+					}
+
+					const count = runPage.countBadge(testRow, 'UNTRIAGED').first();
+					await expect(count).toBeVisible({ timeout: 60_000 });
+					untriaged = Number(await count.innerText());
+					// The pin's results are among them; the test may have others.
+					expect(untriaged).toBeGreaterThanOrEqual(pinned);
+
+					await count.click();
+					table = runPage.resultTable(testName).first();
+					await expect(table).toBeVisible({ timeout: 60_000 });
+				}
+			);
+			await then(
+				'as many results are listed as the count says, none of them stamped',
+				() => stamps.expectUnstamped(table, untriaged)
+			);
+		}
+	);
+
+	test(
 		'A result stamped under several issues shows one stamp per issue',
 		SEEDED,
 		async ({ page }) => {

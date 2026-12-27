@@ -59,11 +59,17 @@ async function suiteNodes(page: Page, runId: number): Promise<SuiteNode[]> {
 		};
 	};
 
-	return results.children.map((child) => ({
-		type: child.type,
-		name: child.test_name,
-		total: Object.values(child.stats).reduce((sum, count) => sum + count, 0)
-	}));
+	return results.children.map((child) => {
+		// Not one more kind of result: the untriaged ones are counted among
+		// the rest already.
+		const { untriaged: _untriaged, ...counts } = child.stats;
+
+		return {
+			type: child.type,
+			name: child.test_name,
+			total: Object.values(counts).reduce((sum, count) => sum + count, 0)
+		};
+	});
 }
 
 test.describe('Compare Page', () => {

@@ -23,5 +23,12 @@ export const toolbarIcon = {
 			size={16}
 			className="ml-auto text-text-unexpected"
 		/>
+	),
+	untriaged: (
+		<Icon
+			name="TriangleExclamationMark"
+			size={16}
+			className="ml-auto text-text-triage"
+		/>
 	)
 } as const;

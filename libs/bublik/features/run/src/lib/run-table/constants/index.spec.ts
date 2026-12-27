@@ -30,6 +30,7 @@ describe('run table column defaults', () => {
 			[ColumnId.SkippedExpected]: false,
 			[ColumnId.SkippedUnexpected]: false,
 			[ColumnId.Abnormal]: false,
+			[ColumnId.Untriaged]: false,
 			[ColumnId.Objective]: false,
 			[ColumnId.Comments]: false,
 			[ColumnId.Duration]: false
@@ -64,7 +65,8 @@ describe('run table column defaults', () => {
 			ColumnId.FailedUnexpected,
 			ColumnId.SkippedExpected,
 			ColumnId.SkippedUnexpected,
-			ColumnId.Abnormal
+			ColumnId.Abnormal,
+			ColumnId.Untriaged
 		]);
 	});
 
@@ -86,7 +88,8 @@ describe('run table column defaults', () => {
 			ColumnId.PassedExpected,
 			ColumnId.FailedExpected,
 			ColumnId.SkippedExpected,
-			ColumnId.SkippedUnexpected
+			ColumnId.SkippedUnexpected,
+			ColumnId.Untriaged
 		]);
 	});
 
@@ -106,7 +109,8 @@ describe('run table column defaults', () => {
 			ColumnId.FailedUnexpected,
 			ColumnId.SkippedExpected,
 			ColumnId.SkippedUnexpected,
-			ColumnId.Abnormal
+			ColumnId.Abnormal,
+			ColumnId.Untriaged
 		]);
 	});
 
@@ -137,7 +141,8 @@ describe('run table column defaults', () => {
 			ColumnId.FailedUnexpected,
 			ColumnId.SkippedExpected,
 			ColumnId.SkippedUnexpected,
-			ColumnId.Abnormal
+			ColumnId.Abnormal,
+			ColumnId.Untriaged
 		]);
 	});
 
@@ -173,6 +178,24 @@ describe('run table column defaults', () => {
 		expect(
 			createDefaultColumnVisibility(['run', 'duration'])[ColumnId.Duration]
 		).toBe(true);
+	});
+
+	it('hides Untriaged unless the API default columns list it', () => {
+		expect(DEFAULT_COLUMN_VISIBILITY[ColumnId.Untriaged]).toBe(false);
+		expect(createDefaultColumnVisibility(['run'])[ColumnId.Untriaged]).toBe(
+			false
+		);
+		expect(
+			createDefaultColumnVisibility(['run', 'untriaged'])[ColumnId.Untriaged]
+		).toBe(true);
+	});
+
+	it('keeps the configured position of Untriaged', () => {
+		expect(
+			createDefaultColumnOrder(['untriaged', 'run', 'abnormal']).filter((id) =>
+				[ColumnId.Untriaged, ColumnId.Run, ColumnId.Abnormal].includes(id)
+			)
+		).toEqual([ColumnId.Untriaged, ColumnId.Run, ColumnId.Abnormal]);
 	});
 
 	it('leads with Duration right after the test name', () => {
@@ -233,7 +256,8 @@ describe('reconcileColumnOrder', () => {
 			ColumnId.FailedUnexpected,
 			ColumnId.SkippedExpected,
 			ColumnId.SkippedUnexpected,
-			ColumnId.Abnormal
+			ColumnId.Abnormal,
+			ColumnId.Untriaged
 		];
 
 		expect(reconcileColumnOrder(saved, defaultOrder)).toEqual(saved);

@@ -127,9 +127,17 @@ export const RunTable = (props: RunTableProps) => {
 		durationUnits
 	} = props;
 
+	const hasUntriaged = data[0]?.stats.untriaged !== undefined;
 	const columns = useMemo(
-		() => getColumns({ projectId, defaultColumns, columnOrder, durationUnits }),
-		[columnOrder, defaultColumns, durationUnits, projectId]
+		() =>
+			getColumns({
+				projectId,
+				defaultColumns,
+				columnOrder,
+				durationUnits,
+				hasUntriaged
+			}),
+		[columnOrder, defaultColumns, durationUnits, hasUntriaged, projectId]
 	);
 
 	const table = useReactTable<RunData | MergedRun>({

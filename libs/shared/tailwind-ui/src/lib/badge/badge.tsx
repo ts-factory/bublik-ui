@@ -15,6 +15,8 @@ export const enum BadgeVariants {
 	UnexpectedActive = 'unexpected-active',
 	/** "Needs a human" — violet, so triage never blends into a failure. */
 	Triage = 'triage',
+	/** A triage count that fills solid once selected, as the other counts do. */
+	TriageActive = 'triage-active',
 	/** Known-bad, but not the product's fault — orange. */
 	Warning = 'warning',
 	/** Unreliable rather than broken — yellow. */
@@ -60,6 +62,7 @@ export const badgeVariantStyles = cva({
 			[BadgeVariants.Unexpected]: 'bg-bg-fillError text-text-unexpected',
 			[BadgeVariants.UnexpectedActive]: 'bg-bg-fillError',
 			[BadgeVariants.Triage]: 'text-text-triage bg-badge-2',
+			[BadgeVariants.TriageActive]: 'text-text-triage bg-badge-2',
 			// The four hues below keep `text-text-primary` rather than inking with
 			// their own accent: `bg-warning` and `bg-busy` are fill-grade tokens and
 			// fail contrast as text on their own pale wash. The border carries the
@@ -86,6 +89,7 @@ export const badgeSelectedStyles = cva({
 			[BadgeVariants.ExpectedActive]: 'text-white bg-bg-ok',
 			[BadgeVariants.UnexpectedActive]: 'text-white bg-bg-error',
 			[BadgeVariants.Triage]: 'border-text-triage',
+			[BadgeVariants.TriageActive]: 'text-white bg-bg-triage',
 			[BadgeVariants.Warning]: 'border-bg-warning',
 			[BadgeVariants.Caution]: 'border-bg-busy',
 			[BadgeVariants.Info]: 'border-primary',
@@ -119,6 +123,7 @@ export const badgeHoverStyles = cva({
 			[BadgeVariants.Unexpected]: 'hover:border-text-unexpected/40',
 			[BadgeVariants.UnexpectedActive]: 'hover:border-text-unexpected/40',
 			[BadgeVariants.Triage]: 'hover:border-text-triage/40',
+			[BadgeVariants.TriageActive]: 'hover:border-text-triage/40',
 			[BadgeVariants.Warning]: 'hover:border-bg-warning/40',
 			[BadgeVariants.Caution]: 'hover:border-bg-busy/40',
 			[BadgeVariants.Info]: 'hover:border-primary/40',

@@ -37,6 +37,7 @@ export interface TableBadgeModelProps {
 	columnId: ColumnId;
 	results: RESULT_TYPE[];
 	resultProperties?: RESULT_PROPERTIES[];
+	untriaged?: boolean;
 	row: Row<RunData | MergedRun>;
 	table: Table<RunData | MergedRun>;
 	value: number | string;
@@ -47,6 +48,7 @@ function TableBadgeModel({
 	columnId,
 	results,
 	resultProperties = [],
+	untriaged,
 	row,
 	table,
 	value
@@ -73,7 +75,8 @@ function TableBadgeModel({
 	const removeRequest = createRequestRemover(columnId);
 	const addRequest = createRequestAdder(columnId, {
 		results,
-		resultProperties
+		resultProperties,
+		...(untriaged ? { untriaged } : {})
 	});
 
 	function openTest() {
