@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
 	getSourceBrowserUrl,
-	getSourceWithoutQuery
+	getSourceWithoutQuery,
+	getUploadedFileName
 } from './import-event-table-utils';
 
 describe('getSourceBrowserUrl', () => {
@@ -55,5 +56,16 @@ describe('getSourceWithoutQuery', () => {
 		expect(
 			getSourceWithoutQuery('https://logs.example/run/1/?force=true#top')
 		).toBe('https://logs.example/run/1/');
+	});
+});
+
+describe('getUploadedFileName', () => {
+	it('gives the file name of a refused upload', () => {
+		expect(getUploadedFileName('upload:te_logs.tar')).toBe('te_logs.tar');
+	});
+
+	it('gives nothing for a URL', () => {
+		expect(getUploadedFileName('https://logs.example/run/1/')).toBeNull();
+		expect(getUploadedFileName('s3://bublik-logs/uploads/run/')).toBeNull();
 	});
 });

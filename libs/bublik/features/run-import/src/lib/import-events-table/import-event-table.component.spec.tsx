@@ -129,6 +129,31 @@ describe('ImportEventTableComponent', () => {
 		expect(screen.getByText('Try Again')).toBeTruthy();
 	});
 
+	it('should render an upload refused before any task was started', () => {
+		render(
+			<EventTableWithData
+				data={[
+					{
+						...createImportTaskRow(0.1, 1, 'FAILURE'),
+						run_source_url: 'upload:te_logs.tar',
+						celery_task: null,
+						error_msg: 'invalid log tarball: missing meta CFG'
+					}
+				]}
+			/>
+		);
+
+		const source = screen.getByTestId('import-event-upload');
+		expect(source.textContent).toBe('te_logs.taruploaded file');
+		expect(source.querySelector('a')).toBeNull();
+		expect(
+			screen.getByText('invalid log tarball: missing meta CFG')
+		).toBeTruthy();
+		// Nothing was stored, so there is neither a log nor a run to retry.
+		expect(screen.queryByText('Try Again')).toBeNull();
+		expect(screen.queryByText('Log')).toBeNull();
+	});
+
 	it('should offer revoking only unfinished tasks', () => {
 		render(
 			<EventTableWithData

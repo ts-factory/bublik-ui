@@ -58,3 +58,17 @@ const encodeLocalSegment = (segment: string): string => {
  */
 export const getSourceWithoutQuery = (url: string): string =>
 	url.replace(/[?#].*$/, '');
+
+const UPLOAD_SOURCE_PREFIX = 'upload:';
+
+/**
+ * The name of the uploaded file an import was started with.
+ *
+ * An upload refused by the server's checks is listed with the source
+ * `upload:<file name>`: nothing was stored, so there is no URL to open.
+ * `null` for any other source.
+ */
+export const getUploadedFileName = (url: string): string | null =>
+	url.startsWith(UPLOAD_SOURCE_PREFIX)
+		? url.slice(UPLOAD_SOURCE_PREFIX.length)
+		: null;
