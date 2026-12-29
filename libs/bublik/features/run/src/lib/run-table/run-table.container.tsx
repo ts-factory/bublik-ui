@@ -63,9 +63,7 @@ export const RunTableContainer = ({ runId }: RunTableContainerProps) => {
 		sorting,
 		targetIterationId,
 		resultColumnId,
-		defaultColumnVisibility,
 		columnOrder,
-		defaultColumnOrder,
 		setColumnOrder
 	} = useRunTableQueryState(data, defaultColumns, projectId);
 
@@ -120,10 +118,8 @@ export const RunTableContainer = ({ runId }: RunTableContainerProps) => {
 				sorting={sorting}
 				onSortingChange={handleSortingChange}
 				columnVisibility={columnVisibility}
-				defaultColumnVisibility={defaultColumnVisibility}
 				defaultColumns={defaultColumns}
 				columnOrder={columnOrder}
-				defaultColumnOrder={defaultColumnOrder}
 				onColumnOrderChange={setColumnOrder}
 				onColumnVisibilityChange={setColumnVisibility}
 				// Dimmed only while the requirements change. The background refetch

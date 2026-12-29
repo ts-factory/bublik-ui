@@ -225,7 +225,6 @@ function useColumnVisibility(
 
 	return {
 		columnVisibility,
-		defaultColumnVisibility,
 		setColumnVisibility
 	};
 }
@@ -304,7 +303,6 @@ function useColumnOrder(defaultColumns?: RunStatsColumn[], projectId?: number) {
 
 	return {
 		columnOrder,
-		defaultColumnOrder,
 		setColumnOrder
 	};
 }
@@ -418,10 +416,12 @@ export const useRunTableQueryState = (
 		[rowState, setRowState]
 	);
 
-	const { setColumnVisibility, columnVisibility, defaultColumnVisibility } =
-		useColumnVisibility(defaultColumns, projectId);
+	const { setColumnVisibility, columnVisibility } = useColumnVisibility(
+		defaultColumns,
+		projectId
+	);
 
-	const { columnOrder, defaultColumnOrder, setColumnOrder } = useColumnOrder(
+	const { columnOrder, setColumnOrder } = useColumnOrder(
 		defaultColumns,
 		projectId
 	);
@@ -469,10 +469,8 @@ export const useRunTableQueryState = (
 		rowState,
 		setRowState,
 		columnVisibility,
-		defaultColumnVisibility,
 		setColumnVisibility,
 		columnOrder,
-		defaultColumnOrder,
 		setColumnOrder,
 		rowStateContext,
 		targetIterationId: targetIterationId ?? undefined,

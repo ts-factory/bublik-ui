@@ -1022,6 +1022,15 @@ class RunPage {
 			.toEqual(ids);
 	}
 
+	async expectHeaderColumnOrder(ids: string[]): Promise<void> {
+		await expect
+			.poll(() => this.headerColumnOrder(), {
+				timeout: 15_000,
+				message: 'header columns, left to right'
+			})
+			.toEqual(ids);
+	}
+
 	/** Expects every column to be shown, since the menu lists hidden ones too. */
 	async expectHeaderToMatchColumnsMenu(): Promise<void> {
 		const menuOrder = await this.columnsMenuOrder();
