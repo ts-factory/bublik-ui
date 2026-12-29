@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* SPDX-FileCopyrightText: 2021-2023 OKTET Labs Ltd. */
 import { ReactNode, useMemo } from 'react';
-import { Table, VisibilityState } from '@tanstack/react-table';
+import { Table } from '@tanstack/react-table';
 
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
 import { MergedRun, RunData } from '@/shared/types';
@@ -41,17 +41,13 @@ function getColumnIcon(columnId: string): ReactNode {
 
 export interface ToolbarProps {
 	table: Table<RunData | MergedRun>;
-	defaultColumnVisibility: VisibilityState;
 	columnOrder: ColumnId[];
-	defaultColumnOrder: ColumnId[];
 	onColumnOrderChange: (order: ColumnId[]) => void;
 }
 
 export const Toolbar = ({
 	table,
-	defaultColumnVisibility,
 	columnOrder,
-	defaultColumnOrder,
 	onColumnOrderChange
 }: ToolbarProps) => {
 	const { resetGlobalRequirements } = useGlobalRequirements();
@@ -106,13 +102,16 @@ export const Toolbar = ({
 		}
 	};
 
+	/**
+	 * Resets what was done to the rows: expanded rows, sorting and filters.
+	 * The columns picked in the Columns menu, and their order, are a saved
+	 * preference and stay as they are.
+	 */
 	const handleResetState = () => {
 		trackEvent(analyticsEventNames.runTableToolbarReset, {
 			source: 'toolbar'
 		});
 
-		table.setColumnVisibility(defaultColumnVisibility);
-		onColumnOrderChange(defaultColumnOrder);
 		reset();
 		resetGlobalRequirements();
 
@@ -172,7 +171,7 @@ export const Toolbar = ({
 					Open NOK
 				</ButtonTw>
 			</Tooltip>
-			<Tooltip content="Reset table to default state">
+			<Tooltip content="Collapse rows and clear sorting and filters">
 				<ButtonTw variant="secondary" size="xss" onClick={handleResetState}>
 					<Icon
 						name="Refresh"

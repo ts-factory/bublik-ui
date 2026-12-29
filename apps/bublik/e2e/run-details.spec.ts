@@ -403,6 +403,34 @@ test.describe('Run Details Page', () => {
 		}
 	);
 
+	// eslint-disable-next-line playwright/expect-expect
+	test(
+		'Reset keeps the columns picked in the Columns menu',
+		{ tag: ['@run'] },
+		async ({ page }) => {
+			const runPage = new RunPage(page);
+			const { expectedRun, runId } = representativeImportedRun(
+				requireManifest()
+			);
+			let pickedOrder: string[] = [];
+
+			await given(
+				"I open an imported run's page and show every column",
+				async () => {
+					await runPage.goto(runId);
+					await runPage.expectLoaded(expectedRun.name);
+					await runPage.showAllColumns();
+					pickedOrder = await runPage.columnsMenuOrder();
+					await runPage.expectHeaderColumnOrder(pickedOrder);
+				}
+			);
+			await when('I press Reset', () => runPage.resetTable());
+			await then('every column is still shown', () =>
+				runPage.expectHeaderColumnOrder(pickedOrder)
+			);
+		}
+	);
+
 	test(
 		'Preview NOK expands the tree without opening result tables',
 		{ tag: ['@needs-nok'] },

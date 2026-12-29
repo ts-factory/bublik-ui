@@ -85,10 +85,8 @@ export interface RunTableProps {
 	sorting: SortingState;
 	globalFilter: string[];
 	columnVisibility: VisibilityState;
-	defaultColumnVisibility: VisibilityState;
 	defaultColumns?: RunStatsColumn[];
 	columnOrder: ColumnId[];
-	defaultColumnOrder: ColumnId[];
 	onColumnOrderChange: (order: ColumnId[]) => void;
 	onColumnVisibilityChange: OnChangeFn<VisibilityState>;
 	onExpandedChange: OnChangeFn<ExpandedState>;
@@ -117,10 +115,8 @@ export const RunTable = (props: RunTableProps) => {
 		onGlobalFilterChange,
 		onSortingChange,
 		columnVisibility,
-		defaultColumnVisibility,
 		defaultColumns,
 		columnOrder,
-		defaultColumnOrder,
 		onColumnOrderChange,
 		onColumnVisibilityChange,
 		isFetching,
@@ -393,9 +389,7 @@ export const RunTable = (props: RunTableProps) => {
 				</div>
 				<Toolbar
 					table={table}
-					defaultColumnVisibility={defaultColumnVisibility}
 					columnOrder={columnOrder}
-					defaultColumnOrder={defaultColumnOrder}
 					onColumnOrderChange={onColumnOrderChange}
 				/>
 			</div>
