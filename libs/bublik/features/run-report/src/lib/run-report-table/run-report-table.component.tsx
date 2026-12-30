@@ -1,12 +1,19 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* SPDX-FileCopyrightText: 2024-2026 OKTET LTD */
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { ReportPoint, ReportTable } from '@/shared/types';
 import { cn, cva } from '@/shared/tailwind-ui';
 import { LogPreviewContainer } from '@/bublik/features/log-preview-drawer';
 
+import {
+	getHoverMatch,
+	getHoverX,
+	REPORT_HOVER_CELL_STYLES,
+	ReportHoverLink,
+	useChartHoverPoint
+} from '../run-report-hover-link';
 import { WarningsHoverCard } from '../run-report-warnings';
 import { formatValue, getPointValue } from './run-report-table.utils';
 
@@ -74,10 +81,12 @@ function getTableDerivedData(table: ReportTable) {
 interface RunReportTableProps {
 	table: ReportTable;
 	enablePairGainColumns: boolean;
+	/** Links the table to the chart of the record. */
+	hoverLink?: ReportHoverLink;
 }
 
 function RunReportTable(props: RunReportTableProps) {
-	const { table, enablePairGainColumns } = props;
+	const { table, enablePairGainColumns, hoverLink } = props;
 	const { runId } = useParams<{ runId: string }>();
 	const [previewResultId, setPreviewResultId] = useState<number>();
 	const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -109,7 +118,11 @@ function RunReportTable(props: RunReportTableProps) {
 					open={isPreviewOpen}
 					onOpenChange={handlePreviewOpenChange}
 				/>
-				<SingleSeriesTable table={table} onPreviewOpen={handlePreviewOpen} />
+				<SingleSeriesTable
+					table={table}
+					onPreviewOpen={handlePreviewOpen}
+					hoverLink={hoverLink}
+				/>
 			</>
 		);
 	}
@@ -127,6 +140,7 @@ function RunReportTable(props: RunReportTableProps) {
 				table={table}
 				enablePairGainColumns={enablePairGainColumns}
 				onPreviewOpen={handlePreviewOpen}
+				hoverLink={hoverLink}
 			/>
 		</>
 	);
@@ -135,14 +149,21 @@ function RunReportTable(props: RunReportTableProps) {
 interface SingleSeriesTableProps {
 	table: ReportTable;
 	onPreviewOpen?: (resultId?: number) => void;
+	hoverLink?: ReportHoverLink;
 }
 
 function SingleSeriesTable(props: SingleSeriesTableProps) {
-	const { table, onPreviewOpen } = props;
+	const { table, onPreviewOpen, hoverLink } = props;
 	const { seriesNames, xValues, pointIndex } = getTableDerivedData(table);
+	const tableRef = useRef<HTMLTableElement>(null);
+	const hovered = useChartHoverPoint(hoverLink, tableRef);
 
 	return (
-		<table className="w-full relative border-separate border-spacing-0">
+		<table
+			className="w-full relative border-separate border-spacing-0"
+			ref={tableRef}
+			onMouseLeave={() => hoverLink?.emit('table', null)}
+		>
 			<thead className="sticky top-0">
 				<tr>
 					{seriesNames.map((seriesName, idx, arr) => {
@@ -183,7 +204,18 @@ function SingleSeriesTable(props: SingleSeriesTableProps) {
 			<tbody>
 				{xValues.map((xValue) => (
 					<tr key={xValue}>
-						<td className={cn(cellStyles(), 'border-r text-right', 'w-1/2')}>
+						<td
+							className={cn(
+								cellStyles(),
+								REPORT_HOVER_CELL_STYLES,
+								'border-r text-right',
+								'w-1/2'
+							)}
+							data-hover={getHoverMatch(hovered, getHoverX(xValue))}
+							onMouseEnter={() =>
+								hoverLink?.emit('table', { x: getHoverX(xValue) })
+							}
+						>
 							{xValue}
 						</td>
 						{seriesNames.map((seriesName) => {
@@ -196,10 +228,22 @@ function SingleSeriesTable(props: SingleSeriesTableProps) {
 									key={`${xValue}-${seriesName}`}
 									className={cn(
 										cellStyles({ isCellWithMeta }),
+										REPORT_HOVER_CELL_STYLES,
 										seriesName !== seriesNames[seriesNames.length - 1] &&
 											'border-r',
 										'w-1/2'
 									)}
+									data-hover={getHoverMatch(
+										hovered,
+										getHoverX(xValue),
+										seriesName
+									)}
+									onMouseEnter={() =>
+										hoverLink?.emit('table', {
+											x: getHoverX(xValue),
+											series: seriesName
+										})
+									}
 									onClick={
 										isCellWithMeta ? () => onPreviewOpen?.(resultId) : undefined
 									}
@@ -239,12 +283,16 @@ interface MultipleSeriesTableProps {
 	table: ReportTable;
 	enablePairGainColumns?: boolean;
 	onPreviewOpen?: (resultId?: number) => void;
+	hoverLink?: ReportHoverLink;
 }
 
 function MultipleSeriesTable(props: MultipleSeriesTableProps) {
 	const { table, enablePairGainColumns = false, onPreviewOpen } = props;
+	const { hoverLink } = props;
 	const { xAxisKey, seriesNames, xValues, pointIndex } =
 		getTableDerivedData(table);
+	const tableRef = useRef<HTMLTableElement>(null);
+	const hovered = useChartHoverPoint(hoverLink, tableRef);
 
 	const sortedSeriesNames = useMemo(() => {
 		if (!enablePairGainColumns) return seriesNames;
@@ -280,7 +328,11 @@ function MultipleSeriesTable(props: MultipleSeriesTableProps) {
 	}, [seriesNames, enablePairGainColumns]);
 
 	return (
-		<table className="w-full relative border-separate border-spacing-0">
+		<table
+			className="w-full relative border-separate border-spacing-0"
+			ref={tableRef}
+			onMouseLeave={() => hoverLink?.emit('table', null)}
+		>
 			<thead className="sticky top-0">
 				<tr>
 					<th
@@ -338,6 +390,9 @@ function MultipleSeriesTable(props: MultipleSeriesTableProps) {
 								cellStyles(),
 								'border-r text-right bg-primary-wash'
 							)}
+							onMouseEnter={() =>
+								hoverLink?.emit('table', { x: getHoverX(xValue) })
+							}
 						>
 							{xValue}
 						</td>
@@ -351,10 +406,22 @@ function MultipleSeriesTable(props: MultipleSeriesTableProps) {
 									key={`${xValue}-${seriesName}`}
 									className={cn(
 										cellStyles({ isCellWithMeta }),
+										REPORT_HOVER_CELL_STYLES,
 										seriesName !==
 											sortedSeriesNames[sortedSeriesNames.length - 1] &&
 											'border-r'
 									)}
+									data-hover={getHoverMatch(
+										hovered,
+										getHoverX(xValue),
+										seriesName
+									)}
+									onMouseEnter={() =>
+										hoverLink?.emit('table', {
+											x: getHoverX(xValue),
+											series: seriesName
+										})
+									}
 									onClick={
 										isCellWithMeta ? () => onPreviewOpen?.(resultId) : undefined
 									}

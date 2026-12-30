@@ -26,6 +26,8 @@ export interface SelectionPopoverComponentProps {
 	onMultipleClick?: () => void;
 	/** Drawn beside the list's title, where the page lists runs to pick. */
 	selectAll?: ReactNode;
+	/** Shown for two selected runs: compares their reports. */
+	reportsAction?: ReactNode;
 }
 
 function SelectionPopover(props: SelectionPopoverComponentProps) {
@@ -35,7 +37,8 @@ function SelectionPopover(props: SelectionPopoverComponentProps) {
 		onResetClick,
 		onCompareClick,
 		onMultipleClick,
-		selectAll
+		selectAll,
+		reportsAction
 	} = props;
 
 	const hasSelection = compareIds.length > 0;
@@ -140,6 +143,9 @@ function SelectionPopover(props: SelectionPopoverComponentProps) {
 						</ButtonTw>
 					)}
 				</div>
+				{compareIds.length === 2 && reportsAction ? (
+					<div className="flex justify-center">{reportsAction}</div>
+				) : null}
 				<ButtonTw
 					variant="outline"
 					rounded="lg"

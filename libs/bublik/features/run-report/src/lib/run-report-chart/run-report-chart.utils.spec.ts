@@ -2,9 +2,13 @@
 /* SPDX-FileCopyrightText: 2026 OKTET LTD */
 import { describe, expect, it } from 'vitest';
 
-import { ReportChart } from '@/shared/types';
+import type { ReportChart, ReportPoint } from '@/shared/types';
 
-import { resolveRunReportChartOptions } from './run-report-chart.utils';
+import {
+	getReportChartIndexes,
+	getReportChartPoint,
+	resolveRunReportChartOptions
+} from './run-report-chart.utils';
 
 const chart: ReportChart = {
 	warnings: [],
@@ -51,4 +55,78 @@ describe('resolveRunReportChartOptions', () => {
 			]);
 		}
 	);
+});
+
+function points(values: Array<[string | number, number]>): ReportPoint[] {
+	return values.map(
+		([x, y]) => ({ x_value: x, y_value: y } as unknown as ReportPoint)
+	);
+}
+
+const linkedChart: ReportChart = {
+	warnings: [],
+	axis_x: { label: 'packet size', key: 'x_value', values: [] },
+	axis_y: { label: 'pps', key: 'y_value' },
+	series_label: 'queues',
+	data: [
+		{
+			series: '1',
+			points: points([
+				['60.0', 10],
+				[1514, 20]
+			])
+		},
+		{ series: '2', points: points([[1514, 30]]) }
+	]
+};
+
+describe('report chart points', () => {
+	it('names the point of a series at a data index', () => {
+		expect(getReportChartPoint(linkedChart, 0, 0)).toEqual({
+			x: '60',
+			series: '1'
+		});
+		expect(getReportChartPoint(linkedChart, 1, 0)).toEqual({
+			x: '1514',
+			series: '2'
+		});
+		expect(getReportChartPoint(linkedChart, 1, 5)).toBeNull();
+		expect(getReportChartPoint(linkedChart, 7, 0)).toBeNull();
+	});
+
+	it('finds where the chart has a point', () => {
+		expect(
+			getReportChartIndexes(linkedChart, { x: '1514', series: '2' })
+		).toEqual({
+			seriesIndex: [1],
+			dataIndex: 0,
+			tooltipSeriesIndex: 1
+		});
+		expect(
+			getReportChartIndexes(linkedChart, { x: '60', series: '1' })
+		).toEqual({
+			seriesIndex: [0],
+			dataIndex: 0,
+			tooltipSeriesIndex: 0
+		});
+	});
+
+	it('takes the first series that has an x value given alone', () => {
+		expect(getReportChartIndexes(linkedChart, { x: '1514' })).toEqual({
+			seriesIndex: [0],
+			dataIndex: 1,
+			tooltipSeriesIndex: 0
+		});
+	});
+
+	it('finds nothing for a point the chart does not have', () => {
+		// The table of a record can have series its chart does not, e.g. a gain
+		expect(
+			getReportChartIndexes(linkedChart, { x: '60', series: '2' })
+		).toBeNull();
+		expect(
+			getReportChartIndexes(linkedChart, { x: '60', series: '1 gain' })
+		).toBeNull();
+		expect(getReportChartIndexes(linkedChart, { x: '9014' })).toBeNull();
+	});
 });

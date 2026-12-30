@@ -21,6 +21,7 @@ import {
 } from '@/shared/tailwind-ui';
 import { LinkWithProject } from '@/bublik/features/projects';
 
+import { useReportHoverLink } from '../run-report-hover-link';
 import { StackedAdd } from '../run-report-stacked';
 import { RunReportChart } from '../run-report-chart';
 import { RunReportTable } from '../run-report-table';
@@ -349,6 +350,7 @@ function MeasurementBlock(props: RunReportEntityBlockProps) {
 	const [searchParams] = useSearchParams();
 	const ref = useRef<HTMLDivElement>(null);
 	const contentRef = useRef<HTMLDivElement>(null);
+	const hoverLink = useReportHoverLink();
 	const { pageContainer } = props;
 	const shouldRenderHeavyContent = useRenderWhenVisible(contentRef, {
 		root: pageContainer,
@@ -425,6 +427,7 @@ function MeasurementBlock(props: RunReportEntityBlockProps) {
 											chart={chart}
 											stackedButton={<StackedAdd id={id} />}
 											idx={idx}
+											hoverLink={hoverLink}
 										/>
 									</div>
 								</div>
@@ -444,6 +447,7 @@ function MeasurementBlock(props: RunReportEntityBlockProps) {
 										<RunReportTable
 											table={table}
 											enablePairGainColumns={enablePairGainColumns}
+											hoverLink={hoverLink}
 										/>
 									</div>
 								</div>

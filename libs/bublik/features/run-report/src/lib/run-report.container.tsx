@@ -57,7 +57,12 @@ function RunReportContainer(props: RunReportContainerProps) {
 
 	return (
 		<div data-testid="run-report-page">
-			<RunReport runId={Number(runId)} blocks={blocks} details={details} />
+			<RunReport
+				runId={Number(runId)}
+				configId={configId}
+				blocks={blocks}
+				details={details}
+			/>
 		</div>
 	);
 }

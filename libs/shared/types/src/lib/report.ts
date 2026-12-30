@@ -91,3 +91,89 @@ export type MeasurementBlock = {
 	label: string;
 	content: RecordBlock[];
 };
+
+/** Which of the two compared runs has the block, the series or the point. */
+export type ReportComparePresence = 'both' | 'base' | 'target';
+
+export interface ReportCompareRunPoint {
+	y_value: number | string | null;
+	metadata?: {
+		iteration_id?: number;
+		result_id?: number;
+		has_error?: boolean;
+	};
+}
+
+export interface ReportComparePoint {
+	x_value: string | number;
+	/** `null` when the run has no result for this point. */
+	base: ReportCompareRunPoint | null;
+	target: ReportCompareRunPoint | null;
+	/** Change from the base run to the target one; `null` when it cannot be calculated. */
+	delta: number | null;
+	delta_percent: number | null;
+}
+
+export interface ReportCompareSeries {
+	/** Empty for a record that is not split into series. */
+	series: string;
+	presence: ReportComparePresence;
+	points: ReportComparePoint[];
+}
+
+export interface ReportCompareRecordBlock {
+	type: 'record-block';
+	id: string;
+	label: string;
+	presence: ReportComparePresence;
+	axis_x: Axis;
+	axis_y: Axis;
+	/** Label of the arguments the series are made by; empty without series. */
+	series_label: string;
+	data: ReportCompareSeries[];
+}
+
+export interface ReportCompareMeasurementBlock {
+	type: 'measurement-block';
+	id: string;
+	label: string;
+	presence: ReportComparePresence;
+	content: ReportCompareRecordBlock[];
+}
+
+export interface ReportCompareArgsValBlock {
+	type: 'arg-val-block';
+	id: string;
+	label: string;
+	args_vals: Record<string, string | number>;
+	presence: ReportComparePresence;
+	content: ReportCompareMeasurementBlock[];
+}
+
+export interface ReportCompareTestBlock {
+	type: 'test-block';
+	id: string;
+	label: string;
+	enable_table_view: boolean;
+	enable_chart_view: boolean;
+	common_args: Record<string, string | number>;
+	/** Arguments constant within each run whose value differs between the runs. */
+	differing_args: Record<
+		string,
+		{ base: string | number; target: string | number }
+	>;
+	presence: ReportComparePresence;
+	content: ReportCompareArgsValBlock[];
+}
+
+export interface ReportCompareRoot {
+	warnings: string[];
+	config: ReportRoot['config'];
+	base_run_id: number;
+	target_run_id: number;
+	content: ReportCompareTestBlock[];
+	unprocessed_iters: {
+		base: NotProcessedPoint[];
+		target: NotProcessedPoint[];
+	};
+}

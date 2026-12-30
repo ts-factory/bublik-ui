@@ -16,6 +16,8 @@ import {
 	representativeRun
 } from './sample-cases';
 import { missingRunIdReason } from './capabilities';
+import { compareReports } from './report-compare';
+import type { ReportCompareRecord } from './report-compare';
 
 interface TreeNode {
 	id: string;
@@ -340,6 +342,94 @@ async function firstReportConfig(
 	return payload.run_report_configs?.[0] ?? null;
 }
 
+interface ReportCompareFixture {
+	/** The run the comparison is opened for. */
+	runId: number;
+	/** The run the changes are counted from. */
+	baseRunId: number;
+	configId: number;
+	testBlockIds: string[];
+	records: ReportCompareRecord[];
+	/** Records of the tests the config shows as charts. */
+	chartRecords: ReportCompareRecord[];
+	/** Records of the tests the config shows as a chart with a table. */
+	chartAndTableRecords: ReportCompareRecord[];
+}
+
+/** The tags a run is told apart by, as its details list them. */
+async function runImportantTags(page: Page, runId: number): Promise<string[]> {
+	const response = await page.request.get(`/api/v2/runs/${runId}/details`);
+	expect(response.ok()).toBeTruthy();
+	const details = (await response.json()) as { important_tags?: string[] };
+
+	return details.important_tags ?? [];
+}
+
+/**
+ * Two imported runs of one project whose reports have records in common, with
+ * the comparison the page builds out of their reports.
+ */
+async function reportCompareFixture(
+	page: Page,
+	manifest: E2EManifest
+): Promise<ReportCompareFixture> {
+	const runCase = reportConfiguredImportedRun(manifest);
+	const config = await firstReportConfig(page, runCase.runId);
+
+	if (!config) {
+		throw new Error(
+			`Fixture setup did not create a report config for run ${runCase.runId}.`
+		);
+	}
+
+	const candidates = manifest.bundles.filter(
+		(bundle) =>
+			bundle.runId &&
+			bundle.runId !== runCase.runId &&
+			bundle.project === runCase.bundle.project
+	);
+
+	// The server builds a report on request, slowly under load.
+	const getReport = (runId: number) =>
+		page.request.get(`/api/v2/report/${runId}/?config=${config.id}`, {
+			timeout: 120_000
+		});
+	const targetResponse = await getReport(runCase.runId);
+	expect(targetResponse.ok()).toBeTruthy();
+	const target = await targetResponse.json();
+
+	for (const candidate of candidates.slice(0, 5)) {
+		const baseRunId = importedRunId(candidate);
+		const response = await getReport(baseRunId);
+		if (!response.ok()) continue;
+
+		const tests = compareReports(await response.json(), target);
+		const recordsOf = (items: typeof tests) =>
+			items.flatMap((test) => test.records);
+		const records = recordsOf(tests);
+
+		if (records.some((record) => record.presence === 'both')) {
+			return {
+				runId: runCase.runId,
+				baseRunId,
+				configId: config.id,
+				testBlockIds: tests.map((test) => test.id),
+				records,
+				chartRecords: recordsOf(tests.filter((test) => test.enable_chart_view)),
+				chartAndTableRecords: recordsOf(
+					tests.filter(
+						(test) => test.enable_chart_view && test.enable_table_view
+					)
+				)
+			};
+		}
+	}
+
+	throw new Error(
+		`Required E2E capability is missing: no second imported run has report results in common with run ${runCase.runId}.`
+	);
+}
+
 async function reportFixture(
 	page: Page,
 	manifest: E2EManifest
@@ -470,14 +560,18 @@ export {
 	longLogNode,
 	paginatedLogNode,
 	projectIdByName,
+	reportCompareFixture,
 	reportConfiguredImportedRun,
 	reportFixture,
 	representativeImportedRun,
+	runImportantTags,
 	sampleResultNode
 };
 
 export type {
 	ImportedRunCase,
+	ReportCompareFixture,
+	ReportCompareRecord,
 	LogPagesNodeCase,
 	ReportCell,
 	ReportFixture,

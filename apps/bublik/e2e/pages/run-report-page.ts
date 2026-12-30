@@ -2,6 +2,7 @@
 /* SPDX-FileCopyrightText: 2024-2026 OKTET LTD */
 import { expect, Locator, Page } from '@playwright/test';
 
+import { ReportRecordHover } from '../support/report-record-hover';
 import { UrlParams, urlParams } from '../support/url-params';
 
 const SCROLLER_ID = 'page-container';
@@ -40,6 +41,25 @@ const RUN_REPORT_URL_PARAMS = {
 		values: '1 | 0',
 		whenAbsent: 'the drawer is closed',
 		writtenBy: 'the Stacked button'
+	},
+	base: {
+		codec: 'NumberParam',
+		values: 'a run id',
+		whenAbsent: 'the report of the run is shown alone',
+		writtenBy:
+			'the Compare popover and the Compare reports menu of the runs selection'
+	},
+	threshold: {
+		codec: 'NumberParam',
+		values: 'a change in percent',
+		whenAbsent: 'a change counts from five percent',
+		writtenBy: "the comparison's threshold switch"
+	},
+	changed: {
+		codec: 'BooleanParam',
+		values: '1 | 0',
+		whenAbsent: 'the records that are the same in both runs are shown too',
+		writtenBy: "the comparison's Differences Only button"
 	}
 } as const;
 
@@ -134,6 +154,11 @@ class RunReportPage {
 				id
 			)}`
 		);
+	}
+
+	/** The chart and the table of a record, which point at each other. */
+	recordHover(id: string): ReportRecordHover {
+		return new ReportRecordHover(this.page, this.recordBlock(id));
 	}
 
 	async expectBlockVisible(id: string): Promise<void> {

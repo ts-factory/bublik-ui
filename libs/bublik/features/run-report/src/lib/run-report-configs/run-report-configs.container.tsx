@@ -19,9 +19,13 @@ import { LinkWithProject } from '@/bublik/features/projects';
 
 interface RunReportConfigsContainerProps {
 	runId: string | number;
+	/** Open the reports compared with this run: the changes are counted from it. */
+	baseRunId?: string | number;
+	label?: string;
 }
 
-function RunReportConfigsContainer({ runId }: RunReportConfigsContainerProps) {
+function RunReportConfigsContainer(props: RunReportConfigsContainerProps) {
+	const { runId, baseRunId, label = 'Reports' } = props;
 	const { isLoading, data, isError } = useGetRunReportConfigsQuery(runId);
 	const [open, setOpen] = useState(false);
 
@@ -51,7 +55,7 @@ function RunReportConfigsContainer({ runId }: RunReportConfigsContainerProps) {
 					) : (
 						<Icon name="LineChartSingle" size={20} className="mr-2" />
 					)}
-					<span>Reports</span>
+					<span>{label}</span>
 					<Separator className="mx-1.5" orientation="vertical" />
 					<Icon name="ArrowShortTop" size={18} className="rotate-180" />
 				</ButtonTw>
@@ -59,7 +63,7 @@ function RunReportConfigsContainer({ runId }: RunReportConfigsContainerProps) {
 			<DropdownMenuContent>
 				{data ? (
 					<>
-						<DropdownMenuLabel>Reports</DropdownMenuLabel>
+						<DropdownMenuLabel>{label}</DropdownMenuLabel>
 						<DropdownMenuSeparator />
 						{data.run_report_configs.map((config) => (
 							<Tooltip
@@ -70,7 +74,9 @@ function RunReportConfigsContainer({ runId }: RunReportConfigsContainerProps) {
 							>
 								<DropdownMenuItem asChild className="pl-2 gap-4">
 									<LinkWithProject
-										to={`/runs/${runId}/report/?config=${config.id}`}
+										to={`/runs/${runId}/report/?config=${config.id}${
+											baseRunId === undefined ? '' : `&base=${baseRunId}`
+										}`}
 									>
 										{config.name}
 										<Icon
