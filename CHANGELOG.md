@@ -1,5 +1,32 @@
 
 
+## [2.22.0](https://github.com/ts-factory/bublik-ui/compare/v2.21.0...v2.22.0) (2026-12-30)
+
+
+### 🚀 New Feature
+
+* **dashboard:** add an Exit TV mode button ([1cd4b86](https://github.com/ts-factory/bublik-ui/commit/1cd4b860bd58789dfc1e4f8e65c69c4d17d49a39))
+* **history:** change dates from the legend ([e4ca831](https://github.com/ts-factory/bublik-ui/commit/e4ca8319adeb5df0b1fcf77f3ed7105cfc9b7c34))
+* **issues:** show the issue number on its pages ([76cf7f2](https://github.com/ts-factory/bublik-ui/commit/76cf7f2ef3f626f5dd63eeb61ad5fb152855fc37))
+* **result-table:** classify a result from its row's hover tray ([0c5d54b](https://github.com/ts-factory/bublik-ui/commit/0c5d54bf13f790abf638e681fc3be77627723879))
+* **result-table:** make the baseline one toggle chip over the parameters ([e68d5df](https://github.com/ts-factory/bublik-ui/commit/e68d5df579a2877e7e21f74e3908e9612e413f46))
+* **run-table:** add an Untriaged column ([535492f](https://github.com/ts-factory/bublik-ui/commit/535492f9db99571b97133e8e0a83a9d6879d0cc1))
+* **runs:** keep important tags whole, behind a Beta flag ([1ff2212](https://github.com/ts-factory/bublik-ui/commit/1ff2212a4dc1794f344eeede725de6b849336c6e))
+* **runs:** select all runs on the page ([c5be9b8](https://github.com/ts-factory/bublik-ui/commit/c5be9b8cd3ad38927d7c35e1b004df7d469f5933)), closes [#687](https://github.com/ts-factory/bublik-ui/issues/687)
+* **sidebar:** keep the end of a long run number in view, copy it with a click ([6e09b82](https://github.com/ts-factory/bublik-ui/commit/6e09b82e2794c43eafdee614098f9ab4ccd56c41))
+
+
+### 🐛 Bug Fix
+
+* **dashboard:** show loading, not "No data", while a picked day loads ([19e023f](https://github.com/ts-factory/bublik-ui/commit/19e023f13b48e36b4dc1b1c045eacf1ded88d634))
+* **log:** render the test objective as markdown ([2fc1ad9](https://github.com/ts-factory/bublik-ui/commit/2fc1ad93a24529bf8c72bf9ab677f3251dc98c74))
+* **meta-filter:** keep chips, suggestions and hints on one line ([ef67677](https://github.com/ts-factory/bublik-ui/commit/ef67677ee65ed0ce9f160d56a279703cf387886a))
+* **run-table:** keep a row and its badge when its count falls to zero ([32e8d1d](https://github.com/ts-factory/bublik-ui/commit/32e8d1dd6d2439bf1c3923708c080474f23539c5))
+* **run-table:** open only the tests counted in a column on Ctrl-click ([5e639ba](https://github.com/ts-factory/bublik-ui/commit/5e639ba0fc03b640ae8049e61262315da49dbdb3))
+* **run:** keep the picked columns on Reset ([505dce8](https://github.com/ts-factory/bublik-ui/commit/505dce8342457ba9eaf3ed3d2999726bb5e407cb))
+* **runs:** centre the run ID chip on the row's border, as the comment chip is ([dc94990](https://github.com/ts-factory/bublik-ui/commit/dc94990af916fbed130654464eae0913ab657c6e))
+* **runs:** fold the selection popover when opening Multiple or Compare ([36ecba8](https://github.com/ts-factory/bublik-ui/commit/36ecba8665d63be445b58c6dda889245773c3582))
+
 ## [2.21.0](https://github.com/ts-factory/bublik-ui/compare/v2.20.3...v2.21.0) (2026-12-14)
 
 
