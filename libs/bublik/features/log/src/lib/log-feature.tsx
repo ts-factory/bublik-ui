@@ -12,12 +12,15 @@ import {
 	cn,
 	Resizable,
 	resizableStyles,
+	RunningIndicator,
 	ScrollToTop,
 	Separator
 } from '@/shared/tailwind-ui';
 import {
 	useGetRunDetailsQuery,
-	useGetTreeByRunIdQuery
+	useGetTreeByRunIdQuery,
+	useLiveRunPolling,
+	useRunLiveState
 } from '@/services/bublik-api';
 import { LogAttachmentsContainer } from '@/bublik/features/log-artifacts';
 import { NewBugContainer } from '@/bublik/features/log-preview-drawer';
@@ -34,7 +37,12 @@ import {
 	TreeContainer
 } from './containers';
 import { HistoryLinkContainer } from '@/bublik/features/history-link';
-import { useIsLogLegacy, useLogPage } from './hooks';
+import {
+	LOG_FOLLOW_TRANSITION_NAME,
+	useFollowRunningTest,
+	useIsLogLegacy,
+	useLogPage
+} from './hooks';
 import { useLogSidebarState } from './sidebar';
 import { LogSidebarMode } from '@/bublik/features/sidebar';
 
@@ -80,6 +88,7 @@ function LogFeature(props: LogFeatureProps) {
 	const { runId, children, isTreeShown } = props;
 	const { isLegacyLog, toggleLog } = useIsLogLegacy();
 	const { focusId, page, mode } = useLogPage();
+	const { isFollowing } = useFollowRunningTest(runId);
 	const location = useLocation();
 	const { setLastVisited } = useLogSidebarState();
 
@@ -91,10 +100,15 @@ function LogFeature(props: LogFeatureProps) {
 	}, [runId, mode, location.pathname, location.search, setLastVisited]);
 
 	const { node } = useGetTreeByRunIdQuery(runId ?? skipToken, {
+		...useLiveRunPolling(runId),
 		selectFromResult: (state) => ({
 			node: !state.data || !focusId ? undefined : state.data.tree[focusId]
 		})
 	});
+
+	// The run's log runs while the run does; a result, while its node does.
+	const { isRunning: isRunRunning } = useRunLiveState(runId);
+	const isShownRunning = isRunRunning && (!focusId || Boolean(node?.running));
 
 	const isTestNode = node?.entity === 'test';
 	const validResultId = isTestNode && focusId ? Number(focusId) : undefined;
@@ -129,7 +143,21 @@ function LogFeature(props: LogFeatureProps) {
 			<div className="flex flex-col flex-grow h-full gap-1 overflow-hidden">
 				{children}
 				<main className="flex-grow bg-bg-primary rounded-md overflow-hidden">
-					<CardHeader label="Log">
+					<CardHeader
+						label={
+							<span className="flex items-center gap-2">
+								<span className="text-text-primary text-[0.75rem] font-semibold leading-[0.875rem]">
+									Log
+								</span>
+								{isShownRunning ? (
+									<RunningIndicator
+										title="Running"
+										data-testid="log-header-running"
+									/>
+								) : null}
+							</span>
+						}
+					>
 						<div className="flex items-center gap-2">
 							<ButtonTw
 								variant="secondary"
@@ -173,6 +201,14 @@ function LogFeature(props: LogFeatureProps) {
 						)}
 						ref={containerRef}
 						key={`${runId}_${focusId}_${page}`}
+						// The log of the followed test leaves and the next comes in.
+						style={
+							isFollowing
+								? { viewTransitionName: LOG_FOLLOW_TRANSITION_NAME }
+								: undefined
+						}
+						data-following={isFollowing ? 'true' : 'false'}
+						data-testid="log-body"
 					>
 						<LogPickerContainer />
 						<ScrollToTop

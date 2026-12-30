@@ -4,7 +4,10 @@ import { useMemo } from 'react';
 import { Row } from '@tanstack/react-table';
 
 import { MergedRun, RunData } from '@/shared/types';
-import { useGetResultsTableQuery } from '@/services/bublik-api';
+import {
+	useGetResultsTableQuery,
+	useLiveRunPolling
+} from '@/services/bublik-api';
 
 import { useRunTableRowState } from '../hooks';
 import { ColumnId } from '../run-table/types';
@@ -31,7 +34,10 @@ const DEFAULT_REQUEST = {
  * cache entry, so the row's List / Matrix switch and the expanded content
  * can both use it without an extra request.
  */
-export function useRunResults(row: Row<RunData | MergedRun>) {
+export function useRunResults(
+	row: Row<RunData | MergedRun>,
+	runId?: string | string[]
+) {
 	const rowState = useRunTableRowState().rowState[row.id];
 
 	const requests = rowState?.requests
@@ -40,11 +46,22 @@ export function useRunResults(row: Row<RunData | MergedRun>) {
 			: DEFAULT_REQUEST
 		: DEFAULT_REQUEST;
 
-	const { data, isFetching, isError, error } = useGetResultsTableQuery({
-		selectors: getResultSelectors(row),
-		testName: row.original.test_name,
-		requests
-	});
+	// While the run is going, its iterations are refetched as tests end.
+	const polling = useLiveRunPolling(
+		typeof runId === 'string' ? runId : undefined
+	);
+	const { data, currentData, isError, error, ...query } =
+		useGetResultsTableQuery(
+			{
+				selectors: getResultSelectors(row),
+				testName: row.original.test_name,
+				requests
+			},
+			polling
+		);
+	// A poll updates the rows in place; only a change of the request dims.
+	const isFetching =
+		query.isFetching && !(polling.pollingInterval && currentData);
 
 	const iterations = useMemo(() => toIterations(data ?? []), [data]);
 	const classification = useMemo(

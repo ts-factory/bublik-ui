@@ -13,6 +13,8 @@ import { cn } from '@/shared/tailwind-ui';
 import { MergedRun, NodeEntity, RunData } from '@/shared/types';
 
 import { ResultTableContainer } from '../../../result-table';
+import { useIsRunningRow } from '../../running-rows.context';
+import { isPlannedRow } from '../../planned-rows';
 import { ColumnId } from '../../types';
 import { useMeasure } from 'react-use';
 
@@ -42,8 +44,11 @@ export const RunRow = ({
 		: null;
 	const isExpanded = row.getIsExpanded();
 	const isTest = row.original?.type === NodeEntity.Test;
-	const isExpandedTest = isTest && isExpanded;
+	const isPlanned = isPlannedRow(row.original);
+	// A planned test has no results to open, whatever the expanded state says.
+	const isExpandedTest = isTest && isExpanded && !isPlanned;
 	const [ref, { height }] = useMeasure<HTMLTableRowElement>();
+	const isRunning = useIsRunningRow(row.original);
 
 	return (
 		<Fragment>
@@ -52,6 +57,8 @@ export const RunRow = ({
 				data-node-type={row.original?.type}
 				data-test-name={row.original?.test_name}
 				data-expanded={isExpanded}
+				data-running={isRunning ? 'true' : 'false'}
+				data-planned={isPlanned ? 'true' : 'false'}
 				className={cn(
 					'[&>*]:hover:bg-gray-50 h-full relative',
 					isExpandedTest &&
@@ -100,7 +107,7 @@ export const RunRow = ({
 					})}
 				</SortableContext>
 			</tr>
-			{row.getIsExpanded() && row.original?.type === NodeEntity.Test ? (
+			{isExpandedTest ? (
 				<tr role="row">
 					<td
 						colSpan={row.getVisibleCells().length}

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* SPDX-FileCopyrightText: 2021-2023 OKTET Labs Ltd. */
+import { useMemo } from 'react';
 import { skipToken } from '@reduxjs/toolkit/query';
 
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
@@ -7,7 +8,8 @@ import {
 	useGetLogJsonQuery,
 	useGetLogUrlByResultIdQuery,
 	useGetRunDetailsQuery,
-	useGetTreeByRunIdQuery
+	useGetTreeByRunIdQuery,
+	useLiveRunPolling
 } from '@/services/bublik-api';
 import {
 	LogTableContext,
@@ -16,9 +18,13 @@ import {
 	SessionLoading,
 	SessionRoot
 } from '@/bublik/features/session-log';
-import { cn, RunRunning } from '@/shared/tailwind-ui';
+import { cn } from '@/shared/tailwind-ui';
 import { BublikEmptyState, BublikErrorState } from '@/bublik/features/ui-state';
-import { RUN_STATUS } from '@/shared/types';
+import {
+	getTreeStatus,
+	RunningRunLog,
+	useRunningRunLog
+} from '@/bublik/features/live-log';
 
 import { useAllPagesMemory, useIsLogLegacy, useLogPage } from '../../hooks';
 
@@ -203,8 +209,26 @@ export interface JsonLogProps {
 
 const JsonLog = (props: JsonLogProps) => {
 	const { runId, focusId, isShowingRunLog, page } = props;
+	const resultId = isShowingRunLog || !focusId ? null : Number(focusId);
+	// The tree is refetched while the run goes on, shown or not: it tells when
+	// the test ends.
+	const {
+		node,
+		tree,
+		refetch: refetchTree
+	} = useGetTreeByRunIdQuery(runId, {
+		...useLiveRunPolling(runId),
+		selectFromResult: ({ data, isError, isSuccess }) => ({
+			node: resultId === null ? undefined : data?.tree[String(resultId)],
+			tree: getTreeStatus({ hasData: Boolean(data), isError, isSuccess })
+		})
+	});
+	// While the run is going, the running test is read live, not as a page.
+	const running = useRunningRunLog({ runId, resultId, node, tree });
 
-	const idToFetch = isShowingRunLog
+	const idToFetch = !running.fetchPage
+		? skipToken
+		: isShowingRunLog
 		? { id: runId }
 		: focusId
 		? page
@@ -212,41 +236,79 @@ const JsonLog = (props: JsonLogProps) => {
 			: { id: focusId }
 		: skipToken;
 
-	const { data, isLoading, isFetching, error } = useGetLogJsonQuery(idToFetch);
+	const { data, isLoading, isFetching, error, refetch, fulfilledTimeStamp } =
+		useGetLogJsonQuery(
+			idToFetch,
+			// A page kept from earlier in a live run may be of a test then running.
+			{ refetchOnMountOrArgChange: running.isLive }
+		);
+	// When the page was asked for: one read before may be of the test while it
+	// ran, and is read again, though not from the first render on.
+	const askedFor = idToFetch === skipToken ? null : JSON.stringify(idToFetch);
+	const askedAt = useMemo(
+		() => (askedFor === null ? null : Date.now()),
+		[askedFor]
+	);
 	const {
 		data: details,
 		isLoading: detailsLoading,
 		error: detailsError
 	} = useGetRunDetailsQuery(runId ?? skipToken);
 
-	if (isLoading || detailsLoading) {
+	if (detailsLoading || running.isResolving) {
 		return <SessionLoading />;
 	}
 
-	if (details?.conclusion === RUN_STATUS.Running) {
-		return (
-			<div className="flex justify-center items-center w-full h-full">
-				<RunRunning />
+	const logPage =
+		data && details ? (
+			<div
+				key={`${runId}_${focusId}_${page}_${isFetching}`}
+				className={cn(isFetching && 'opacity-40 pointer-events-none', 'p-4')}
+			>
+				<LogMetaContextProvider runDetails={details}>
+					<SessionRoot root={data} />
+				</LogMetaContextProvider>
 			</div>
+		) : null;
+
+	if (running.isLive) {
+		// A page kept from earlier, read again: it may be of the test while it
+		// ran, so it is not shown until the new one is in.
+		const isStale =
+			Boolean(data) &&
+			(isFetching || (askedAt !== null && (fulfilledTimeStamp ?? 0) < askedAt));
+
+		return (
+			<RunningRunLog
+				runId={runId}
+				resultId={resultId}
+				state={running}
+				// The tree tells what runs now: the marks of the running test
+				// and the log that follows it move on without the wait.
+				onRunMovedOn={refetchTree}
+				page={{
+					hasData: Boolean(logPage) && !error && !isStale,
+					isLoading: isLoading || isStale,
+					error,
+					refetch
+				}}
+			>
+				{logPage}
+			</RunningRunLog>
 		);
+	}
+
+	if (isLoading) {
+		return <SessionLoading />;
 	}
 
 	if (error || detailsError) {
 		return <LogFrameError error={error || detailsError} />;
 	}
 
-	if (!data || !details) {
+	if (!logPage) {
 		return <LogFrameEmpty />;
 	}
 
-	return (
-		<div
-			key={`${runId}_${focusId}_${page}_${isFetching}`}
-			className={cn(isFetching && 'opacity-40 pointer-events-none', 'p-4')}
-		>
-			<LogMetaContextProvider runDetails={details}>
-				<SessionRoot root={data} />
-			</LogMetaContextProvider>
-		</div>
-	);
+	return logPage;
 };

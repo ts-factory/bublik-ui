@@ -20,7 +20,8 @@ export function isTest(row: Row<RunData | MergedRun>) {
 }
 
 export const getRowCanExpand = (row: Row<RunData | MergedRun>) => {
-	return !!row.subRows.length || isTest(row);
+	// A planned test, which the run has yet to run, has no results to show.
+	return !!row.subRows.length || (isTest(row) && !row.original.planned);
 };
 
 export const isChild = (
@@ -65,7 +66,9 @@ export function getPackageIdsWithUnexpected(table: Table<RunData | MergedRun>) {
 export function getAllTestIds(table: Table<RunData | MergedRun>) {
 	const model = table.getPreFilteredRowModel().flatRows;
 
-	return model.filter(isTest).map((row) => row.id);
+	return model
+		.filter((row) => isTest(row) && !row.original.planned)
+		.map((row) => row.id);
 }
 
 export function getRootRowId(table: Table<RunData | MergedRun>) {

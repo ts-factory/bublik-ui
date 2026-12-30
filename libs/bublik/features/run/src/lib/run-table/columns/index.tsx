@@ -25,6 +25,8 @@ import {
 	COLUMN_GROUPS,
 	createDefaultColumnOrder
 } from '../constants';
+import { RunningRowMarker } from '../running-rows.context';
+import { isPlannedRow, PlannedTestsMarker } from '../planned-rows';
 
 interface GetColumnsOptions {
 	projectId?: number;
@@ -80,12 +82,18 @@ function getColumns({
 			if (!node) return null;
 
 			const { name, type } = node;
+			const isPlanned = isPlannedRow(row.original);
+			// A planned package opens to show what is in it; a planned test has
+			// no results to open.
+			const isInert = isPlanned && !row.getCanExpand();
 
 			return (
 				<TableNode
 					nodeName={name}
 					nodeType={type}
 					onClick={() => {
+						if (isInert) return;
+
 						trackEvent(analyticsEventNames.runTableTreeToggle, {
 							nodeType: type,
 							action: row.getIsExpanded() ? 'collapse' : 'expand'
@@ -95,6 +103,19 @@ function getColumns({
 					}}
 					isExpanded={row.getIsExpanded()}
 					depth={row.depth}
+					hideExpander={isInert}
+					disabled={isInert}
+					className={cn(
+						isPlanned && 'text-text-menu [&_svg]:opacity-60',
+						isInert && 'cursor-default hover:text-text-menu'
+					)}
+					data-planned={isPlanned ? 'true' : undefined}
+					trailing={
+						<>
+							<RunningRowMarker row={row.original} />
+							<PlannedTestsMarker row={row.original} />
+						</>
+					}
 				/>
 			);
 		},
@@ -158,6 +179,8 @@ function getColumns({
 
 				if (!projectId) return null;
 				if (!('result_id' in row.original)) return null;
+				// No test behind what the run has yet to run.
+				if (isPlannedRow(row.original)) return null;
 
 				return (
 					<TestComments

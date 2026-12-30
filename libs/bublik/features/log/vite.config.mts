@@ -2,6 +2,7 @@
 /* SPDX-FileCopyrightText: 2021-2023 OKTET Labs Ltd. */
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import svgr from 'vite-plugin-svgr';
 import viteTsConfigPaths from 'vite-tsconfig-paths';
 import dts from 'vite-plugin-dts';
 import { join } from 'path';
@@ -14,6 +15,8 @@ export default defineConfig({
 			skipDiagnostics: true
 		}),
 		react(),
+		// Icons are SVG components: rendered in tests too.
+		svgr({}),
 		viteTsConfigPaths({
 			root: '../../../../'
 		})

@@ -7,15 +7,54 @@ import { NodeComponentProps } from 'react-vtree/dist/es/Tree';
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
 import { NodeEntity } from '@/shared/types';
 
-import { TreeData } from '../tree-view';
+import { NEW_NODE_MS, TreeData } from '../tree-view';
 import { TreeItem } from '../tree-item';
 import { useLogPage } from '../../../hooks';
+
+interface TreeNodeClickInput {
+	isMainPackage: boolean;
+	isPackage: boolean;
+	isSuite: boolean;
+	isTest: boolean;
+	isPlanned?: boolean;
+}
+
+/**
+ * What a click on a tree node does: focus it, which opens its log, and open
+ * or close it. What the run has yet to run has no log: a planned package only
+ * opens, to show what is in it, and a planned test does nothing.
+ */
+export function getTreeNodeClick(input: TreeNodeClickInput) {
+	const { isMainPackage, isPackage, isSuite, isTest, isPlanned } = input;
+
+	if (isPlanned) return { focus: false, toggle: !isTest };
+
+	return { focus: !isSuite, toggle: !isMainPackage && isPackage };
+}
 
 export const Node: FC<
 	NodeComponentProps<TreeData, FixedSizeNodePublicState<TreeData>>
 > = ({
-	data: { id, entity, nestingLevel, name, has_error, path, skipped },
-	treeData: { main_package, focusId, currentScrollId, changeCurrentScrollId },
+	data: {
+		id,
+		entity,
+		nestingLevel,
+		name,
+		has_error,
+		path,
+		skipped,
+		running,
+		planned,
+		iterations
+	},
+	treeData: {
+		main_package,
+		focusId,
+		currentScrollId,
+		changeCurrentScrollId,
+		isLive,
+		arrivedAt
+	},
 	isOpen,
 	setOpen,
 	style
@@ -30,6 +69,12 @@ export const Node: FC<
 		entity === NodeEntity.Suite;
 	const isTest = entity === NodeEntity.Test;
 	const isSuite = entity === NodeEntity.Suite;
+	// Read when the row is first drawn: a row scrolled into view later, or
+	// drawn again, is not new.
+	const isNew = useMemo(
+		() => Date.now() - (arrivedAt?.get(id) ?? -Infinity) < NEW_NODE_MS,
+		[arrivedAt, id]
+	);
 
 	const paddingStyle = useMemo(() => {
 		return { paddingLeft: nestingLevel * 20 + (isTest ? 20 : 0) };
@@ -41,8 +86,18 @@ export const Node: FC<
 		(e: SyntheticEvent<HTMLDivElement, MouseEvent>) => {
 			e.preventDefault();
 
-			const willFocus = !isSuite;
-			const willToggle = !isMainPackage && isPackage;
+			const { focus: willFocus, toggle: willToggle } = getTreeNodeClick({
+				isMainPackage,
+				isPackage: Boolean(isPackage),
+				isSuite,
+				isTest,
+				isPlanned: planned
+			});
+
+			if (planned) {
+				if (willToggle) setOpen(!isOpen);
+				return;
+			}
 
 			trackEvent(analyticsEventNames.logTreeNodeClick, {
 				nodeType: entity,
@@ -52,8 +107,8 @@ export const Node: FC<
 			});
 
 			if (!isScrolled) changeCurrentScrollId(id);
-			if (!isSuite) setFocusId(id);
-			if (!isMainPackage && isPackage) setOpen(!isOpen);
+			if (willFocus) setFocusId(id);
+			if (willToggle) setOpen(!isOpen);
 		},
 		[
 			changeCurrentScrollId,
@@ -64,6 +119,8 @@ export const Node: FC<
 			isPackage,
 			isScrolled,
 			isSuite,
+			isTest,
+			planned,
 			setFocusId,
 			setOpen
 		]
@@ -82,6 +139,11 @@ export const Node: FC<
 			isRoot={isMainPackage}
 			hasError={has_error}
 			isSkipped={skipped}
+			isRunning={running}
+			isPlanned={planned}
+			iterations={iterations}
+			isLive={isLive}
+			isNew={isNew}
 			onClick={handleClick}
 			paddingStyle={paddingStyle}
 			style={styles}

@@ -6,11 +6,13 @@ import {
 	FC,
 	memo,
 	SVGProps,
-	forwardRef
+	forwardRef,
+	useLayoutEffect,
+	useRef
 } from 'react';
 
 import { NodeEntityValue, NodeEntity } from '@/shared/types';
-import { Tooltip, cn, Icon } from '@/shared/tailwind-ui';
+import { Tooltip, cn, Icon, RunningIndicator } from '@/shared/tailwind-ui';
 
 const SkippedIcon = forwardRef<SVGSVGElement, SVGProps<SVGSVGElement>>(
 	(props, ref) => (
@@ -59,6 +61,29 @@ const scrolled = {
 	borderColor: 'hsl(var(--colors-primary))'
 };
 
+/**
+ * A node the run has just started comes in once the rows after it have made
+ * room: they take 200 ms to slide to their new places.
+ */
+const ROW_COMES_IN: Keyframe[] = [
+	{ opacity: 0, transform: 'translateX(-6px)' },
+	{ opacity: 0, transform: 'translateX(-6px)', offset: 0.35 },
+	{ opacity: 1, transform: 'translateX(0)' }
+];
+
+const ROW_COMES_IN_TIMING: KeyframeAnimationOptions = {
+	duration: 420,
+	easing: 'ease-out'
+};
+
+function prefersReducedMotion(): boolean {
+	return (
+		typeof window !== 'undefined' &&
+		typeof window.matchMedia === 'function' &&
+		window.matchMedia('(prefers-reduced-motion: reduce)').matches
+	);
+}
+
 export interface TreeItemProps extends ComponentPropsWithRef<'div'> {
 	entity: NodeEntityValue | NodeEntity;
 	label: string;
@@ -71,6 +96,19 @@ export interface TreeItemProps extends ComponentPropsWithRef<'div'> {
 	paddingStyle: CSSProperties;
 	isRoot: boolean;
 	isSkipped?: boolean;
+	/** Started and not ended, in a run that is still going. */
+	isRunning?: boolean;
+	/** Yet to run, in a run that is still going: it has no log. */
+	isPlanned?: boolean;
+	/** A planned test: how many of its iterations, in a row, it stands for. */
+	iterations?: number | null;
+	/**
+	 * In the tree of a run that is still going: the row slides to its new
+	 * place when nodes come before it, instead of jumping there.
+	 */
+	isLive?: boolean;
+	/** The run has just started the node: its row comes in. */
+	isNew?: boolean;
 }
 
 export const TreeItem: FC<TreeItemProps> = memo((props) => {
@@ -87,16 +125,38 @@ export const TreeItem: FC<TreeItemProps> = memo((props) => {
 		paddingStyle,
 		path,
 		isSkipped,
+		isRunning,
+		isPlanned,
+		iterations,
+		isLive,
+		isNew,
 		isRoot
 	} = props;
+	const rowRef = useRef<HTMLDivElement>(null);
+	const wasNew = useRef(isNew);
+
+	// Once, when the row is first drawn.
+	useLayoutEffect(() => {
+		const row = rowRef.current;
+
+		if (!wasNew.current || !row || prefersReducedMotion()) return;
+		if (typeof row.animate !== 'function') return;
+
+		row.animate(ROW_COMES_IN, ROW_COMES_IN_TIMING);
+	}, []);
 
 	const isTest = entity === NodeEntity.Test;
 	const isSuite = entity === NodeEntity.Suite;
 	const isDisabled = isSuite || isRoot;
-	const isFocus = isFocused && !isShowingRunLog;
+	// Nothing to select in what the run has yet to run: a planned test does
+	// nothing on a click, a planned package only opens.
+	const isInert = Boolean(isPlanned && isTest);
+	const isFocus = isFocused && !isShowingRunLog && !isPlanned;
 	const isScroll = isScrolled && !isShowingRunLog;
 
-	const tooltipPath = path || '';
+	const tooltipPath = isPlanned
+		? `${path || label} · not started yet`
+		: path || '';
 
 	const arrowStyles = {
 		opacity: isRoot ? 0 : 1,
@@ -109,11 +169,24 @@ export const TreeItem: FC<TreeItemProps> = memo((props) => {
 	if (isFocus && isScroll) selectStyles = { ...focused, ...scrolled };
 
 	return (
-		<div className="flex items-center py-0.5" style={style}>
+		<div
+			ref={rowRef}
+			className={cn(
+				'flex items-center py-0.5',
+				isLive &&
+					'motion-safe:transition-[top] motion-safe:duration-200 motion-safe:ease-out'
+			)}
+			style={style}
+			data-log-tree-row-new={isNew ? 'true' : undefined}
+		>
 			<Tooltip content={tooltipPath} side="bottom" disabled={isDisabled}>
 				<div
 					className={cn(
-						'flex items-center justify-center w-full h-full min-w-0 mx-4 rounded cursor-pointer border border-transparent hover:border-primary hover:bg-bg-primary active:bg-primary-wash active:text-primary',
+						'flex items-center justify-center w-full h-full min-w-0 mx-4 rounded border border-transparent',
+						isInert
+							? 'cursor-default'
+							: 'cursor-pointer hover:border-primary hover:bg-bg-primary active:bg-primary-wash active:text-primary',
+						isPlanned && 'text-text-menu',
 						isFocus && 'text-primary bg-primary-wash',
 						isScroll && 'bg-bg-primary border-primary'
 					)}
@@ -123,6 +196,9 @@ export const TreeItem: FC<TreeItemProps> = memo((props) => {
 					data-log-tree-item-focused={isFocus ? 'true' : 'false'}
 					data-log-tree-item-scrolled={isScroll ? 'true' : 'false'}
 					data-log-tree-item-error={hasError ? 'true' : 'false'}
+					data-log-tree-item-running={isRunning ? 'true' : 'false'}
+					data-log-tree-item-planned={isPlanned ? 'true' : 'false'}
+					aria-disabled={isInert || undefined}
 					style={selectStyles}
 					onClick={onClick}
 				>
@@ -135,11 +211,29 @@ export const TreeItem: FC<TreeItemProps> = memo((props) => {
 									className="flex-shrink-0"
 								/>
 							)}
-							{getIcon(entity)}
-							<span className="h-full font-medium text-[0.875rem] truncate">
+							<span
+								className={cn('flex flex-shrink-0', isPlanned && 'opacity-50')}
+							>
+								{getIcon(entity)}
+							</span>
+							<span
+								className={cn(
+									'h-full text-[0.875rem] truncate',
+									isPlanned ? 'font-normal' : 'font-medium'
+								)}
+							>
 								{label}
 							</span>
 							<div className="flex items-center flex-shrink-0">
+								{isPlanned && isTest && iterations && iterations > 1 ? (
+									<span
+										className="ml-1 text-[0.75rem] tabular-nums text-text-menu"
+										data-testid="log-tree-item-iterations"
+										aria-label={`${iterations} iterations`}
+									>
+										× {iterations}
+									</span>
+								) : null}
 								{hasError && (
 									<Icon
 										name="InformationCircleExclamationMark"
@@ -149,6 +243,14 @@ export const TreeItem: FC<TreeItemProps> = memo((props) => {
 								)}
 								{isSkipped && (
 									<SkippedIcon className="flex-shrink-0 text-text-expected" />
+								)}
+								{/* On the test, and on the packages it runs in, so it can
+								    be found with them collapsed. */}
+								{isRunning && !isRoot && (
+									<RunningIndicator
+										className="ml-1"
+										label={isTest ? 'Running' : undefined}
+									/>
 								)}
 							</div>
 						</div>

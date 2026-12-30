@@ -3,7 +3,12 @@
 import { FC, useCallback, useMemo, useRef, useState } from 'react';
 
 import { analyticsEventNames, trackEvent } from '@/bublik/features/analytics';
-import { useGetTreeByRunIdQuery } from '@/services/bublik-api';
+import {
+	useGetTreeByRunIdQuery,
+	useLiveRunPolling,
+	useRunLiveState,
+	useRunningResults
+} from '@/services/bublik-api';
 import { CardHeader, Skeleton, TooltipProvider } from '@/shared/tailwind-ui';
 import { BublikErrorState } from '@/bublik/features/ui-state';
 
@@ -48,9 +53,22 @@ export interface TreeContainerProps {
 }
 
 export const TreeContainer: FC<TreeContainerProps> = ({ runId }) => {
-	const { focusId, isShowingRunLog, showRunLog } = useLogPage();
-	const { data, isLoading, error } = useGetTreeByRunIdQuery(runId);
+	const {
+		focusId,
+		isShowingRunLog,
+		isFollowing,
+		showRunLog,
+		follow,
+		stopFollowing
+	} = useLogPage();
+	const { isRunning: isRunRunning } = useRunLiveState(runId);
+	// While the run is going, the tree is refetched as tests start and end.
+	const { data, isLoading, error } = useGetTreeByRunIdQuery(
+		runId,
+		useLiveRunPolling(runId)
+	);
 	const [showOnlyErrors, setShowOnlyErrors] = useState(false);
+	const runningTest = useRunningResults(runId).tests[0];
 
 	const treeWithOnlyErrors = useMemo(() => {
 		if (!data) return null;
@@ -93,6 +111,16 @@ export const TreeContainer: FC<TreeContainerProps> = ({ runId }) => {
 		showRunLog();
 	}, [focusId, showRunLog]);
 
+	// The toggle: on, the log goes to the test running now and then to each
+	// test as it starts (see `useFollowRunningTest`).
+	const handleFollowClick = useCallback(() => {
+		if (isFollowing) {
+			stopFollowing();
+		} else {
+			follow(runningTest?.id);
+		}
+	}, [follow, isFollowing, runningTest, stopFollowing]);
+
 	if (isLoading) return <TreeLoading />;
 
 	if (error) {
@@ -125,6 +153,10 @@ export const TreeContainer: FC<TreeContainerProps> = ({ runId }) => {
 				onScrollToFocusClick={handleScrollToFocusClick}
 				onRunButtonClick={handleRunButtonClick}
 				onNokClick={handleNokClick}
+				isRunRunning={isRunRunning}
+				isFollowing={isFollowing}
+				runningTestName={runningTest?.name}
+				onFollowClick={handleFollowClick}
 			/>
 
 			<div className="w-full h-full">
@@ -132,6 +164,7 @@ export const TreeContainer: FC<TreeContainerProps> = ({ runId }) => {
 					{data && !showOnlyErrors && (
 						<TreeView
 							data={data}
+							isLive={isRunRunning}
 							itemSize={28}
 							focusId={focusId?.toString() || data.main_package}
 							ref={scrollToFocusRef}
@@ -140,6 +173,7 @@ export const TreeContainer: FC<TreeContainerProps> = ({ runId }) => {
 					{data && treeWithOnlyErrors && showOnlyErrors && (
 						<TreeView
 							data={treeWithOnlyErrors}
+							isLive={isRunRunning}
 							itemSize={28}
 							focusId={focusId?.toString() || data.main_package}
 							ref={scrollToFocusRef}

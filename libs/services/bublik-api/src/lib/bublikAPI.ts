@@ -17,6 +17,7 @@ import {
 	historyEndpoints,
 	importLogEventsEndpoint,
 	logEndpoints,
+	liveLogEndpoints,
 	measurementsEndpoints,
 	runEndpoints,
 	runsEndpoints,
@@ -50,6 +51,7 @@ export const bublikAPI = createApi({
 	.injectEndpoints(deployEndpoints)
 	.injectEndpoints(historyEndpoints)
 	.injectEndpoints(logEndpoints)
+	.injectEndpoints(liveLogEndpoints)
 	.injectEndpoints(runEndpoints)
 	.injectEndpoints(runsEndpoints)
 	.injectEndpoints(measurementsEndpoints)
@@ -107,6 +109,7 @@ export const {
 	useGetLogJsonQuery,
 	useGetTreeByRunIdQuery,
 	useGetLogUrlByResultIdQuery,
+	useLazyGetLiveTailQuery,
 	useGetResultsAndVerdictsForIterationQuery,
 	// Auth
 	useMeQuery,

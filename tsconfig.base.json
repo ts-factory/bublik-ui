@@ -62,6 +62,9 @@
 			"@/bublik/features/log-artifacts": [
 				"libs/bublik/features/log-artifacts/src/index.ts"
 			],
+			"@/bublik/features/live-log": [
+				"libs/bublik/features/live-log/src/index.ts"
+			],
 			"@/bublik/features/log-preview-drawer": [
 				"libs/bublik/features/log-preview-drawer/src/index.ts"
 			],
