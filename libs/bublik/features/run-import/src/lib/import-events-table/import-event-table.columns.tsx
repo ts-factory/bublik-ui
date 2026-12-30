@@ -28,6 +28,10 @@ import { routes } from '@/router';
 
 import { useImportLog } from './import-log.component';
 import { StatusBadge } from './import-event-table.component';
+import {
+	getSourceBrowserUrl,
+	getUploadedFileName
+} from './import-event-table-utils';
 
 export function getBgByStatus(status: string): string {
 	const statusMap: Record<string, string> = {
@@ -136,7 +140,7 @@ function ActionsCell(props: ActionCellProps) {
 	if (!taskId) {
 		return (
 			<div className="flex items-center gap-2 px-2">
-				<Tooltip content="No celery task available">
+				<Tooltip content="Failed before an import task was started, so there is no task log. Expand the row for its events.">
 					<Icon
 						name="TriangleExclamationMark"
 						size={20}
@@ -319,10 +323,20 @@ export const columns = [
 		header: 'URL',
 		cell: (cell) => {
 			const url = cell.getValue();
+			const uploadedFile = getUploadedFileName(url);
+			// A refused upload was not stored, so there is nothing to link to.
+			if (uploadedFile !== null) {
+				return (
+					<div className="flex flex-col" data-testid="import-event-upload">
+						<span className="whitespace-pre-wrap">{uploadedFile}</span>
+						<span className="text-xs text-text-menu">uploaded file</span>
+					</div>
+				);
+			}
 			if (!z.string().url().safeParse(url).success) return null;
 			return (
 				<a
-					href={url}
+					href={getSourceBrowserUrl(url)}
 					className="hover:underline whitespace-pre-wrap text-primary"
 					target="_blank"
 					rel="noreferrer"
@@ -362,7 +376,10 @@ export const columns = [
 		id: 'expand',
 		cell: ({ row }) => {
 			const { status, celery_task: taskId } = row.original;
-			const canRetry = status === 'FAILURE' || status === 'REVOKED';
+			// Without a task there is no run to import again: an upload was
+			// not stored, and a path that failed may hold many runs.
+			const canRetry =
+				!!taskId && (status === 'FAILURE' || status === 'REVOKED');
 
 			// eslint-disable-next-line react-hooks/rules-of-hooks
 			const [importRuns] = useImportRunsMutation();
