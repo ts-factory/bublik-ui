@@ -88,7 +88,7 @@ function stamp(partial: Partial<ResultIssueRef> = {}): ResultIssueRef {
 	};
 }
 
-const keys = () => screen.getAllByText(/^(E2E-|#)/);
+const keys = () => screen.getAllByText(/^E2E-/);
 
 describe('ResultIssueBadges — closed issues', () => {
 	it('strikes the key of a stamp whose issue is closed', () => {
@@ -145,6 +145,46 @@ describe('ResultIssueBadges — tracker link', () => {
 		render(<ResultIssueBadges issues={[stamp({ bug_url: null })]} />);
 
 		expect(screen.queryByTestId('issue-bug-link')).not.toBeInTheDocument();
+	});
+});
+
+describe('ResultIssueBadges — what the key chip reads', () => {
+	it('names the tracker of a key that is only a number', () => {
+		render(
+			<ResultIssueBadges issues={[stamp({ bug_key: 'ref://BUGS/42' })]} />
+		);
+
+		expect(screen.getByTestId('issue-key-link')).toHaveTextContent('BUGS/42');
+	});
+
+	it('cuts a long tracker name rather than the number after it', () => {
+		render(
+			<ResultIssueBadges
+				issues={[stamp({ bug_key: 'ref://A_LONG_TRACKER_NAME/299264' })]}
+			/>
+		);
+
+		expect(screen.getByText('A_LONG_TRACKER_NAME')).toHaveClass('truncate');
+		expect(screen.getByText('/299264')).toHaveClass('shrink-0');
+	});
+
+	it('names an issue with no key as one of Bublik, not as a bare id', async () => {
+		render(
+			<ResultIssueBadges
+				issues={[
+					stamp({ issue_id: 1, issue_title: 'Link flaps', bug_key: null })
+				]}
+			/>
+		);
+
+		const chip = screen.getByTestId('issue-key-link');
+		expect(chip).toHaveTextContent(/^BUBLIK\/1$/);
+		expect(screen.queryByText('#1')).not.toBeInTheDocument();
+
+		await userEvent.hover(chip);
+		const tooltip = await screen.findByRole('tooltip');
+		expect(tooltip).toHaveTextContent('Link flaps');
+		expect(tooltip).toHaveTextContent('No tracker key linked to this issue.');
 	});
 });
 

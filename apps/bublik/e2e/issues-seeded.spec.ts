@@ -30,7 +30,8 @@ interface ShownKey {
 /**
  * Where each seeded issue's key points: `ref://TRACKER/KEY` links to the
  * tracker's URI plus the key when its project configures that tracker, and to
- * nothing otherwise; an issue with no key shows its `#id` instead.
+ * nothing otherwise; an issue with no key says "No key" instead. A key with no
+ * letters is shown with its tracker, as `TRACKER/KEY`.
  */
 function shownKeys(): ShownKey[] {
 	const manifest = requireManifest();
@@ -41,7 +42,7 @@ function shownKeys(): ShownKey[] {
 
 	return seededClassification(manifest).issues.map((issue) => {
 		if (!issue.key) {
-			return { issue, text: `#${issue.issueId}`, href: null };
+			return { issue, text: 'No key', href: null };
 		}
 		const [, tracker, key] = requireCapability(
 			/^ref:\/\/([^/]+)\/(.+)$/.exec(issue.key),
@@ -53,7 +54,7 @@ function shownKeys(): ShownKey[] {
 
 		return {
 			issue,
-			text: key,
+			text: /\p{L}/u.test(key) ? key : `${tracker}/${key}`,
 			href: configured ? `${configured.uri}${key}` : null
 		};
 	});
@@ -381,7 +382,7 @@ test.describe('Issues Page against seeded classification', () => {
 	);
 
 	test(
-		'A resolvable bug key links out and a missing one falls back to the id',
+		'A resolvable bug key links out and a missing one says so',
 		SEEDED,
 		async ({ page }) => {
 			const issuesPage = new IssuesPage(page);
@@ -420,7 +421,7 @@ test.describe('Issues Page against seeded classification', () => {
 				issuesPage.expectKeyOf(unlinked.issue.issueId, unlinked.text, null)
 			);
 			await and(
-				'the issue without a key shows its id with no tracker link',
+				'the issue without a key says "No key" with no tracker link',
 				() => issuesPage.expectKeyOf(keyless.issue.issueId, keyless.text, null)
 			);
 		}
@@ -667,8 +668,9 @@ test.describe('Issues Page against seeded classification', () => {
 				drawer.expectProjectFieldShown(false)
 			);
 			await and(
-				"its Tracker starts on the project's first tracker and lists the project's trackers in order",
+				"with a bug key entered, its Tracker takes the project's first tracker and lists the project's trackers in order",
 				async () => {
+					await drawer.fill({ bugKey: 'DRAFT-1' });
 					await drawer.expectTracker(trackers[0]);
 					await drawer.expectTrackerOptionsLeadWith(trackers);
 				}

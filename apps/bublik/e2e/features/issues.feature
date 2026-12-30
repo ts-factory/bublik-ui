@@ -45,7 +45,13 @@ Feature: Issues
     Given I open the New Issue drawer for the fixture project
     When I enter a tracker with a space in it
     Then I am told a tracker cannot contain spaces
-    When I clear the tracker and enter only a bug key
+    When I enter a tracker and no bug key
+    Then I am told to enter a bug key or clear the tracker
+    When I clear the tracker
+    Then I am no longer asked for a bug key
+    When I enter only a bug key
+    Then the project's tracker is filled in
+    When I clear the tracker and keep the bug key
     Then I am told to choose a tracker
     When I enter a bug key with forbidden characters
     Then I am told which characters a bug key may contain

@@ -10,8 +10,12 @@ import type {
 
 const TRACKER = 'tracker';
 
+const BUG_KEY = 'bugKey';
+
 /**
- * Fills an empty Tracker field with the project's first configured tracker.
+ * Fills an empty Tracker field with the project's first configured tracker once
+ * there is a bug key for it to go with. Before that the field stays empty: a
+ * tracker without a key is refused, and an issue needs neither.
  *
  * It seeds once per set of default values rather than once per mount, because
  * `useIssueForm` resets the form when the issue it edits finally arrives — a
@@ -27,13 +31,16 @@ export function useDefaultTracker<T extends FieldValues>(
 	defaultTracker: string,
 	enabled = true
 ): void {
-	const { getValues, setValue, formState } = form;
+	const { getValues, setValue, formState, watch } = form;
 	const { defaultValues, dirtyFields } = formState;
 	const seededFor = useRef<unknown>(null);
+	const hasKey = Boolean(
+		(watch(BUG_KEY as Path<T>) as string | undefined)?.trim()
+	);
 
 	useEffect(() => {
 		if (seededFor.current === defaultValues) return;
-		if (!enabled || !defaultTracker) return;
+		if (!enabled || !hasKey || !defaultTracker) return;
 
 		seededFor.current = defaultValues;
 
@@ -48,6 +55,7 @@ export function useDefaultTracker<T extends FieldValues>(
 		defaultValues,
 		dirtyFields,
 		enabled,
+		hasKey,
 		defaultTracker,
 		getValues,
 		setValue

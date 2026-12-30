@@ -183,7 +183,6 @@ function DescriptionPanel({
 						bugKey={bugKey ?? null}
 						bugUrl={bugUrl ?? null}
 						issueId={issueId}
-						fallback={`#${issueId}`}
 						closed={closed}
 					/>
 				) : null}

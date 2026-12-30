@@ -168,7 +168,6 @@ test.describe('Issues Page', () => {
 					const { issuesPage } = await openForProject(page, request);
 					const opened = await issuesPage.openNewIssue();
 					await opened.fill({ title: 'draft' });
-					await opened.expectTrackerPrefilled();
 
 					return opened;
 				}
@@ -180,8 +179,25 @@ test.describe('Issues Page', () => {
 			await then('I am told a tracker cannot contain spaces', () =>
 				drawer.expectValidation('Tracker cannot contain spaces or "/"')
 			);
-			await when('I clear the tracker and enter only a bug key', async () => {
-				await drawer.fill({ tracker: '', bugKey: 'KEY-1' });
+			await when('I enter a tracker and no bug key', async () => {
+				await drawer.fill({ tracker: 'E2E' });
+				await drawer.submit();
+			});
+			await then('I am told to enter a bug key or clear the tracker', () =>
+				drawer.expectValidation('Enter a bug key or clear the tracker')
+			);
+			await when('I clear the tracker', () => drawer.clearTracker());
+			await then('I am no longer asked for a bug key', () =>
+				drawer.expectNoValidation('Enter a bug key or clear the tracker')
+			);
+			await when('I enter only a bug key', () =>
+				drawer.fill({ bugKey: 'KEY-1' })
+			);
+			await then("the project's tracker is filled in", () =>
+				drawer.expectTrackerPrefilled()
+			);
+			await when('I clear the tracker and keep the bug key', async () => {
+				await drawer.clearTracker();
 				await drawer.submit();
 			});
 			await then('I am told to choose a tracker', () =>

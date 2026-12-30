@@ -129,6 +129,12 @@ describe('formatBugKey', () => {
 		expect(formatBugKey('ref://JIRA/FOO-123')).toBe('FOO-123');
 	});
 
+	it('keeps the tracker of a key with no letters to name it', () => {
+		expect(formatBugKey('ref://BUGS/42')).toBe('BUGS/42');
+		expect(formatBugKey('ref://BUGS/#42')).toBe('BUGS/#42');
+		expect(formatBugKey('ref://BUGS/team/42')).toBe('team/42');
+	});
+
 	it('leaves a plain key alone', () => {
 		expect(formatBugKey('FOO-123')).toBe('FOO-123');
 	});

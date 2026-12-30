@@ -86,7 +86,7 @@ export function TrackerCombobox({
 	onChange,
 	options,
 	label = 'Tracker',
-	placeholder = 'JIRA',
+	placeholder = 'No tracker',
 	error,
 	container
 }: TrackerComboboxProps) {
@@ -125,17 +125,30 @@ export function TrackerCombobox({
 						placeholder={placeholder}
 						className={cn(
 							comboboxInputStyles(),
-							'pr-10',
+							value ? 'pr-[4.5rem]' : 'pr-10',
 							error && errorStyles()
 						)}
 						data-testid="classify-tracker-input"
 					/>
-					<Combobox.Trigger
-						className="absolute grid p-1 -translate-y-1/2 rounded right-2.5 top-1/2 place-items-center text-text-menu hover:bg-primary-wash hover:text-primary data-[disabled]:pointer-events-none"
-						aria-label="Open tracker list"
-					>
-						<Icon name="ArrowShortTop" className="rotate-180 size-[18px]" />
-					</Combobox.Trigger>
+					<div className="absolute flex items-center gap-1 -translate-y-1/2 right-2.5 top-1/2">
+						{value ? (
+							<button
+								type="button"
+								onClick={() => onChange('')}
+								aria-label="Clear tracker"
+								className="grid p-1 rounded place-items-center text-text-menu hover:bg-primary-wash hover:text-primary"
+								data-testid="classify-tracker-clear"
+							>
+								<Icon name="CrossSimple" size={20} />
+							</button>
+						) : null}
+						<Combobox.Trigger
+							className="grid p-1 rounded place-items-center text-text-menu hover:bg-primary-wash hover:text-primary data-[disabled]:pointer-events-none"
+							aria-label="Open tracker list"
+						>
+							<Icon name="ArrowShortTop" className="rotate-180 size-[18px]" />
+						</Combobox.Trigger>
+					</div>
 				</div>
 			</div>
 

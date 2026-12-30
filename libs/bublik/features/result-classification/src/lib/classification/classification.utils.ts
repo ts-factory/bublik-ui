@@ -182,10 +182,26 @@ export function ruleActiveMeta(active: boolean): IssueRulesStateMeta {
 	};
 }
 
+/**
+ * A stored `ref://TRACKER/KEY` as a reader sees it: the key alone when it names
+ * its tracker itself (`FOO-123`), and `TRACKER/KEY` when it has no letters
+ * (`42`), since a bare number says nothing of where the bug is filed.
+ */
 export function formatBugKey(bugKey: string | null): string | null {
 	if (!bugKey) return null;
-	const match = /^ref:\/\/[^/\s]+\/(.+)$/.exec(bugKey);
-	return match ? match[1] : bugKey;
+	const match = /^ref:\/\/([^/\s]+)\/(.+)$/.exec(bugKey);
+	if (!match) return bugKey;
+	const [, tracker, key] = match;
+	return /\p{L}/u.test(key) ? key : `${tracker}/${key}`;
+}
+
+/**
+ * How an issue with no bug key is named where only a key would fit: as a bug of
+ * Bublik's own, in the `TRACKER/KEY` form a key of digits takes, so that its ID
+ * is not taken for a number in the project's tracker.
+ */
+export function internalIssueKey(issueId: number): string {
+	return `BUBLIK/${issueId}`;
 }
 
 export function originMeta(origin: RuleResultOrigin): OriginMeta {

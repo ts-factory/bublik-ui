@@ -63,12 +63,12 @@ Feature: Issues against seeded classification
     Then the issue's key is struck through
 
   @issues @needs-classification
-  Scenario: A resolvable bug key links out and a missing one falls back to the id
+  Scenario: A resolvable bug key links out and a missing one says so
     Given the seed recorded a key its project tracks, a key it does not, and no key
     When I open the issues page
     Then the tracked key shows the key and links to the tracker's page for it
     And the untracked key shows the key with no tracker link
-    And the issue without a key shows its id with no tracker link
+    And the issue without a key says "No key" with no tracker link
 
   @issues @needs-classification
   Scenario: The long and the escaped seeded descriptions open in full and render literally
@@ -107,5 +107,5 @@ Feature: Issues against seeded classification
     Given the seed configured two trackers in a project it recorded issues in
     When I click New Issue in that project's group heading
     Then the New Issue drawer asks for no project
-    And its Tracker starts on the project's first tracker and lists the project's trackers in order
+    And with a bug key entered, its Tracker takes the project's first tracker and lists the project's trackers in order
     And I cancel without recording anything

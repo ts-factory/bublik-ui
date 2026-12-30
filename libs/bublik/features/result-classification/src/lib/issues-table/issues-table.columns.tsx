@@ -65,7 +65,6 @@ export function getColumns(): ColumnDef<IssueTableRow, unknown>[] {
 					bugKey={row.original.bugKey}
 					bugUrl={row.original.bugUrl}
 					issueId={row.original.id}
-					fallback={`#${row.original.id}`}
 					closed={row.original.state === 'closed'}
 				/>
 			)

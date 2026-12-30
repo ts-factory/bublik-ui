@@ -162,7 +162,7 @@ describe('DescriptionCell', () => {
 		expect(popover.style.visibility).not.toBe('hidden');
 	});
 
-	it('falls back to the issue id when no tracker key is linked', async () => {
+	it('says so when no tracker key is linked', async () => {
 		render(
 			<DescriptionCell
 				{...ISSUE}
@@ -176,7 +176,7 @@ describe('DescriptionCell', () => {
 
 		const popover = await screen.findByTestId('description-popover');
 		expect(within(popover).getByTestId('issue-key-link')).toHaveTextContent(
-			'#7'
+			'No key'
 		);
 		expect(
 			within(popover).queryByTestId('issue-bug-link')

@@ -37,9 +37,14 @@ describe('ClassifyFormSchema', () => {
 		expect(errorsFor({ ...BASE, categories: ['flaky', 'env'] })).toEqual({});
 	});
 
-	it('accepts a new issue without a bug key', () => {
-		expect(errorsFor({ ...BASE, bugKey: '' })).toEqual({});
+	it('accepts a new issue with neither a tracker nor a key', () => {
 		expect(errorsFor({ ...BASE, tracker: '', bugKey: '' })).toEqual({});
+	});
+
+	it('refuses a tracker with no key instead of dropping it', () => {
+		expect(errorsFor({ ...BASE, bugKey: ' ' })).toEqual({
+			bugKey: 'Enter a bug key or clear the tracker'
+		});
 	});
 
 	it('asks only for the title when the new-issue fields are blank', () => {
