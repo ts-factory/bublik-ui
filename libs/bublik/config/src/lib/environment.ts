@@ -3,7 +3,7 @@
 import { BublikConfig, BublikEnv, BublikEnvSchema } from './types';
 
 import { DASHBOARD_POLLING_TIMER } from './constants';
-import { constructUrl } from './utils';
+import { constructUrl, resolveBasePath } from './utils';
 
 let env: BublikEnv;
 if (BublikEnvSchema.safeParse(import.meta.env).success) {
@@ -14,7 +14,9 @@ if (BublikEnvSchema.safeParse(import.meta.env).success) {
 	throw new Error("Can't parse environment variables");
 }
 
-const { baseUrl, baseUrlApi, oldBaseUrl, rootUrl } = constructUrl(env.BASE_URL);
+const { baseUrl, baseUrlApi, oldBaseUrl, rootUrl } = constructUrl(
+	resolveBasePath(env.BASE_URL)
+);
 
 export const config = {
 	baseUrl,

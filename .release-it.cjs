@@ -42,9 +42,18 @@ module.exports = {
 		tagName: 'v${version}',
 		addUntrackedFiles: true
 	},
+	// The release carries the built app: one build for every deployment,
+	// whatever path it is served at. Its notes are this version's changelog.
+	github: {
+		release: true,
+		releaseName: 'v${version}',
+		assets: ['dist/release/*.tar.gz', 'dist/release/*.sha256']
+	},
 	hooks: {
 		'before:init': [],
-		'after:bump': ['pnpm run git-info'],
+		// Packing comes before the commit and the tag, so a build that fails
+		// stops the release with nothing pushed
+		'after:bump': ['pnpm run git-info', 'pnpm run release:pack ${version}'],
 		'after:release':
 			'echo Successfully released ${name} v${version} to ${repo.repository}.'
 	},

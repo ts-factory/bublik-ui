@@ -53,5 +53,10 @@ const exec = promisify(child.exec);
 		latestTag: `v${process.env.npm_package_version}`
 	};
 
-	writeFileSync(GIT_INFO_FILE_LOCATION, JSON.stringify(versions));
+	// The release commits this file, and CI checks the formatting of every
+	// file in the repository: write it the way prettier would
+	writeFileSync(
+		GIT_INFO_FILE_LOCATION,
+		`${JSON.stringify(versions, null, '\t')}\n`
+	);
 })();
