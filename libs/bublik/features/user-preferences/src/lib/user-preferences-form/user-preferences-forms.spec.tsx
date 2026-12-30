@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* SPDX-FileCopyrightText: 2026 OKTET LTD */
 import {
+	act,
 	cleanup,
 	render,
 	screen,
@@ -76,7 +77,7 @@ describe('LogPreferencesForm', () => {
 		).toBe('true');
 	});
 
-	it('stores the layouts for Runs and History without touching the default one', async () => {
+	it('stores only the layouts I chose, for Runs and History', async () => {
 		render(<LogPreferencesForm />);
 
 		await userEvent.click(
@@ -90,11 +91,37 @@ describe('LogPreferencesForm', () => {
 			).getByRole('radio', { name: 'Tree + info + log' })
 		);
 
-		expect(storedPreferences().log).toMatchObject({
-			defaultMode: 'treeAndinfoAndlog',
-			runsMode: 'log',
-			historyMode: 'treeAndinfoAndlog'
+		// The default layout was not chosen, so it is left to the defaults
+		expect(storedPreferences()).toEqual({
+			log: { runsMode: 'log', historyMode: 'treeAndinfoAndlog' }
 		});
+	});
+
+	it('follows the preferences when they change under it', async () => {
+		render(<LogPreferencesForm />);
+
+		const legacy = screen.getByRole('switch', { name: 'Legacy logs' });
+		expect(legacy.getAttribute('aria-checked')).toBe('false');
+
+		// As another tab, or the copy the server keeps, would change them
+		act(() => {
+			window.localStorage.setItem(
+				'user-preferences',
+				JSON.stringify({ log: { preferLegacyLog: true, runsMode: 'log' } })
+			);
+			window.dispatchEvent(
+				new StorageEvent('storage', { key: 'user-preferences' })
+			);
+		});
+
+		await waitFor(() =>
+			expect(legacy.getAttribute('aria-checked')).toBe('true')
+		);
+		expect(
+			within(screen.getByRole('radiogroup', { name: 'Log layout from Runs' }))
+				.getByRole('radio', { name: 'Log only' })
+				.getAttribute('aria-checked')
+		).toBe('true');
 	});
 
 	it('moves the selection with the arrow keys', async () => {

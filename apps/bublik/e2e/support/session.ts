@@ -9,6 +9,8 @@ import type {
 	PlaywrightWorkerArgs
 } from '@playwright/test';
 
+import { keepPreferencesInBrowser } from './saved-preferences';
+
 function adminEmail(): string {
 	return (
 		process.env['BUBLIK_E2E_EMAIL'] ??
@@ -117,6 +119,8 @@ async function withAdminPage<T>(
 		baseURL,
 		storageState: await freshStorageState(playwright, baseURL)
 	});
+
+	await keepPreferencesInBrowser(context);
 
 	try {
 		return await fn(await context.newPage());

@@ -45,6 +45,18 @@ export const UserSchema = z.object({
 export type User = z.infer<typeof UserSchema>;
 
 /**
+ * One scope of the preferences the server keeps for the current user: only
+ * the values the user has set, in the shape the app stores them.
+ */
+export type SavedUserPreferences = {
+	/** The project the preferences are limited to, `null` if they apply everywhere. */
+	project: number | null;
+	ui: Record<string, unknown>;
+	/** `null` while the user has saved nothing in the scope. */
+	updated_at: string | null;
+};
+
+/**
  |--------------------------------------------------
  | LOGIN
  |--------------------------------------------------

@@ -8,6 +8,7 @@ export * from './measurements-endpoints';
 export * from './run-endpoints';
 export * from './runs-endpoints';
 export * from './auth-endpoints';
+export * from './user-preferences-endpoints';
 export * from './import';
 export * from './access-token-endpoints';
 export * from './admin-endpoints';

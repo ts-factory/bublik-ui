@@ -3,6 +3,7 @@
 import { Provider } from 'react-redux';
 
 import { store } from '@/bublik/+state';
+import { UserPreferencesSync } from '@/bublik/features/user-preferences';
 import { Providers } from '@/shared/tailwind-ui';
 
 import { Router } from './router';
@@ -14,6 +15,7 @@ export const App = () => {
 	return (
 		<Provider store={store}>
 			<Providers>
+				<UserPreferencesSync />
 				<Router />
 			</Providers>
 		</Provider>
